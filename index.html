@@ -279,7 +279,7 @@ const lname=id=>(L.find(l=>l.id===id)||{}).name||'a home';
 const evT=e=>{const w=N[e.who]||'Someone',n=lname(e.listing);return e.kind==='heart'?(e.body==='maybe'?w+' says maybe to '+n:e.body==='no'?w+' said no to '+n:w+' loves '+n):e.kind==='note'?w+' wrote on '+n:e.kind==='stage'?w+' marked '+n+': '+(SN[e.body]||e.body):e.kind==='viewing'?w+' set a viewing at '+n:w+' added a link'};
 const evB=e=>e.kind==='note'?'“'+e.body+'” ':e.kind==='viewing'?fmtV(e.body)+' Singapore time. ':'';
 function bell(){const r=reminders();unread().forEach(e=>fresh.add(e.id));const ev=[...EV].sort((a,b)=>a.at<b.at?1:-1).slice(0,40),n=ev.filter(e=>fresh.has(e.id)).length;setTimeout(()=>tab==='bell'&&!open&&seen(),0);
- return[h('h1',null,n?[h('em',null,N[oth()]+' '),'made '+n+(n===1?' update':' updates')]:'All caught up'),h('p',{class:'sub'},'Who to message today, and what '+N[oth()]+' has been up to.'),alerts(),
+ return[h('h1',null,n?[h('em',null,N[oth()]+' '),'made '+n+(n===1?' update':' updates')]:r.length?[r.length+(r.length===1?' thing ':' things '),h('em',null,'to do')]:'All caught up'),h('p',{class:'sub'},'Who to message today, and what '+N[oth()]+' has been up to.'),alerts(),
  h('h2',{class:'h2'},'To do'+(r.length?' ('+r.length+')':'')),r.length?h('div',{class:'list'},r.map(task)):empty('Tap ♥ on a home and it shows up here with a WhatsApp button.'),
  h('h2',{class:'h2'},'Activity'),ev.length?h('div',{class:'list'},ev.map(e=>{const l=L.find(x=>x.id===e.listing);return h(l?'button':'div',{class:'row'+(fresh.has(e.id)?' fresh':''),onclick:l?()=>go(l.id,e.kind==='note'):null},ini(e.who),h('div',{style:'min-width:0;flex:1;overflow-wrap:anywhere'},h('b',null,e.who===me?evT(e).replace(N[me]+' loves','You love').replace(N[me]+' says','You said').replace(N[me],'You'):evT(e)),h('p',null,evB(e)+since(e.at))),l&&h('span',{class:'arr'},ic('right')))})):empty('Nothing yet. Tap ♥, ? or ✕ on a home, or leave a note.')].filter(Boolean)}
 function hearts(){const A=sorted().filter(l=>!gone(l)&&stage(l.id)!=='passed'),is=k=>A.filter(l=>verdict(l)[0]===k),both=is('both'),wait=is('wait').filter(l=>!nope(l));
@@ -362,7 +362,7 @@ function paint(){chrome();{const o=open&&L.find(x=>x.id===open);document.documen
 $('back').onclick=home_;$('me').onclick=()=>setMe(null);$('bell').onclick=()=>{open=null;tab='bell';paint();up(0)};
 const nav=()=>{const i=hid();if(i!==(open||'')){open=i||null;paint()}};addEventListener('hashchange',nav);addEventListener('popstate',nav);
 // Pull down at the top to refresh the list, and the app itself when there is a newer version.
-const VER='2027-01-01f';
+const VER='2027-01-01g';
 (()=>{const S=$('scr'),P=$('ptr');let y0=null,d=0,busy=false;
  const put=(v,a)=>{P.style.transition=S.style.transition=a?'transform .25s,opacity .25s':'none';P.style.transform='translateY('+(Math.min(v,80)-60)+'px)';P.style.opacity=Math.min(v/60,1);S.style.transform=v?'translateY('+v+'px)':'';P.firstChild.style.transform=busy?'':'rotate('+v*4+'deg)'};
  const run=async()=>{busy=true;P.classList.add('go');put(64,1);const t=now();let msg='Up to date';
