@@ -166,7 +166,7 @@ const hid=()=>{const x=location.hash.slice(1);try{return decodeURIComponent(HK?(
 const hurl=id=>location.pathname+location.search+(HK?'#k='+HK+(id?'/'+encodeURIComponent(id):''):id?'#'+encodeURIComponent(id):'');
 const STAGES=[['new','Not contacted'],['contacted','Contacted'],['replied','Replied'],['viewing','Viewing booked'],['negotiating','Negotiating'],['passed','Passed']];
 const SN=Object.fromEntries(STAGES);
-let db=null,L=[],T={},NT=[],EV=[],IN=[],META={},ready=false,failed='',tab='home',filter='all',open=null,cards=new Map(),got={};
+let db=null,L=[],T={},NT=[],EV=[],IN=[],META={},TASTE={},ready=false,failed='',tab='home',filter='all',open=null,cards=new Map(),got={};
 const N={george:'George',maggie:'Maggie'};let me=null;try{const m=localStorage.getItem('hh-me');if(N[m])me=m}catch(e){}
 const setMe=m=>{me=m;fresh.clear();try{m?localStorage.setItem('hh-me',m):localStorage.removeItem('hh-me')}catch(e){}cards=new Map();shown='';paint();scrollTo(0,0)};
 const fresh=new Set();
@@ -258,7 +258,9 @@ function bell(){const r=reminders();unread().forEach(e=>fresh.add(e.id));const e
 function hearts(){const A=sorted(),v=(l,w)=>vote(l.id,w),both=A.filter(match),one=A.filter(l=>!match(l)&&(v(l,'george')==='yes'||v(l,'maggie')==='yes')),may=A.filter(l=>!both.includes(l)&&!one.includes(l)&&(v(l,'george')==='maybe'||v(l,'maggie')==='maybe'));
  const say=l=>Object.keys(N).map(w=>N[w]+': '+(v(l,w)?VT[v(l,w)][0].toLowerCase():'not voted')).join(', ')+(gone(l)?'. No longer available':'');
  const sec=(t,x)=>x.length?[h('h2',{class:'h2'},t),h('div',{class:'list'},x.map(l=>row(l,l.name+', '+money(l.rent),say(l))))]:[];
- return[h('h1',null,'Homes you ',h('em',null,'love')),h('p',{class:'sub'},both.length?both.length+(both.length===1?' match':' matches')+' so far.':'No matches yet. When you both tap ♥ on a home, it lands here.'),...sec('You both love',both),...sec('One of you loves',one),...sec('Maybe',may),both.length+one.length+may.length?null:empty('Tap ♥ or ? on a home to save it here.')].filter(Boolean)}
+ return[h('h1',null,'Homes you ',h('em',null,'love')),h('p',{class:'sub'},both.length?both.length+(both.length===1?' match':' matches')+' so far.':'No matches yet. When you both tap ♥ on a home, it lands here.'),...sec('You both love',both),...sec('One of you loves',one),...sec('Maybe',may),both.length+one.length+may.length?null:empty('Tap ♥ or ? on a home to save it here.'),taste()].filter(Boolean)}
+function taste(){const a=k=>Array.isArray(TASTE[k])?TASTE[k].filter(x=>typeof x==='string').slice(0,6):[],y=a('likes'),n=a('dislikes');
+ return h('section',null,h('h2',{class:'h2'},'Your taste so far'),h('div',{class:'panel'},y.length?[h('b',null,'You like'),h('div',{class:'chips',style:'padding:8px 0 14px'},y.map(t=>h('span',{class:'chip good'},t)))]:null,n.length?[h('b',null,'You avoid'),h('div',{class:'chips',style:'padding:8px 0 14px'},n.map(t=>h('span',{class:'chip warn'},t)))]:null,h('p',{style:'color:var(--mute)'},y.length||n.length?'Learned from your votes and notes. If something is wrong, say so in a note and the next morning check picks it up.':'Every morning the search reads your votes and notes to learn what you like. Notes that say why help most.')))}
 // Phone alerts
 const FN=((window.HH||{}).url||'')+'/functions/v1/home-hunt-push/',pushOk='serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
 const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),solo=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -287,7 +289,7 @@ function inboxList(){const b=$('inbox');if(!b)return;b.replaceChildren(...(IN.le
 const message=l=>kindOf(l)==='coliving'?'Hi'+(l.agent?' '+l.agent.split(' ')[0]:'')+', do you have a private studio for two at '+l.name+' from around 1 February? We need our own bathroom and kitchen, nothing shared, for about 6 months with the option to extend. What are the 6-month rate, deposit and fees, and how much storage is inside? Thank you, '+N[me]:'Hi'+(l.agent?' '+l.agent.split(' ')[0]:'')+', is '+l.name+' ('+money(l.rent)+') still available? It is for my '+(me==='maggie'?'husband':'wife')+' and me, whole unit, moving in around 1 February. '+(l.leaseMonths>12?'We are looking for a 1-year lease, or 2 years with a break clause after 12 months. Would the owner consider that?':l.leaseMonths===12?'The 1-year lease suits us. Could the owner allow an early exit after 6 months with 2 months\u2019 notice?':'What lease lengths would the owner accept? We are looking for 6 to 12 months.')+' When could we view it? Thank you, '+N[me];
 let D=null;
 function detail(l){const u=safe(l.url),st={},ht={};
- const byBox=h('div',{class:'by'}),said=h('div'),hero=h('div'),chipBox=h('div'),when=h('div',{class:'when'}),dt=h('input',{type:'datetime-local',id:'dt'}),cal=h('div'),note=h('textarea',{id:'nt',maxlength:'2000',placeholder:'What you thought, what the agent said…'}),theirs=h('div',{class:'by'});
+ const byBox=h('div',{class:'by'}),said=h('div'),hero=h('div'),chipBox=h('div'),when=h('div',{class:'when'}),dt=h('input',{type:'datetime-local',id:'dt'}),cal=h('div'),note=h('textarea',{id:'nt',maxlength:'2000',placeholder:'What you like or don’t like, and why…'}),theirs=h('div',{class:'by'});
  const loc=t=>{const d=new Date(t);return isNaN(d)?'':new Date(+d+288e5).toISOString().slice(0,16)};
  dt.addEventListener('change',()=>{const d=new Date(dt.value+':00+08:00');if(!isNaN(d))save(l.id,{viewingAt:d.toISOString(),viewingBy:me,stage:'viewing',stageAt:tr(l.id).stageAt||new Date().toISOString()})});
  const send=h('button',{class:'big k',style:'width:100%;margin-top:8px',onclick:async()=>{const b=note.value.trim();if(!b){note.focus();return}if(!db){toast('Not connected, so this was not saved.');return}send.disabled=true;
@@ -342,7 +344,7 @@ const timer=setTimeout(()=>fail('The list is taking a while. Check your connecti
  let known=null;db.collection('events').onSnapshot(s=>{EV=docs(s);const n=known&&EV.filter(e=>!known.has(e.id)&&!e.seen&&me&&e.who!==me);known=new Set(EV.map(e=>e.id));if(!ready)return;
   const e=n&&n[0];paint();if(e&&!document.hidden&&tab!=='bell')toast(n.length>1?N[e.who]+' made '+n.length+' updates':evT(e),()=>{if(n.length===1&&L.some(l=>l.id===e.listing))go(e.listing,e.kind==='note');else{open=null;tab='bell';paint();scrollTo(0,0)}},'See')},()=>{});
  db.collection('inbox').onSnapshot(s=>{IN=docs(s);if(ready)paint()},()=>{});
- db.collection('meta').onSnapshot(s=>{META=docs(s).find(d=>d.id==='status')||{};if(ready)paint()},()=>{});
+ db.collection('meta').onSnapshot(s=>{META=docs(s).find(d=>d.id==='status')||{};TASTE=docs(s).find(d=>d.id==='taste')||{};if(ready)paint()},()=>{});
 }catch(e){fail('The shared list is not available here. Open your private link again in a moment.')}})();
 function done(){if(got.l&&got.t){ready=true;clearTimeout(timer);paint()}}
 })();
