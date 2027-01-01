@@ -17,8 +17,11 @@
 :root{color-scheme:light;--edge:#AEB8CF;--bg:#CBD2E3;--pill:#B9C2D7;--ink:#101114;--mute:#4A5063;--card:#fff;--soft:#EEF1F7;--line:#DDE1EA;--yel:#F6DC9B;--red:#A3311F;--grn:#1F6B45;--r:38px}
 html[data-k=coliving]{--bg:#F1D3C1;--pill:#E2BDA8;--mute:#5C4338;--soft:#FBF0EA;--line:#EDDDD3;--edge:#CFA48E}
 *{box-sizing:border-box;margin:0}
-html{background:var(--bg);-webkit-text-size-adjust:100%}
-body{font:500 16px/1.4 "Inter Tight",system-ui,sans-serif;color:var(--ink);background:var(--bg);letter-spacing:-.01em;min-height:100vh;padding:env(safe-area-inset-top) 0 calc(130px + env(safe-area-inset-bottom))}
+html{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg);-webkit-text-size-adjust:100%}
+body{font:500 16px/1.4 "Inter Tight",system-ui,sans-serif;color:var(--ink);background:var(--bg);letter-spacing:-.01em;position:fixed;inset:0;width:100%;overflow:hidden;overscroll-behavior:none}
+/* The page never scrolls. Only #scr does, so the nav below cannot move. */
+#scr{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:env(safe-area-inset-top) 0 calc(130px + env(safe-area-inset-bottom));outline:0}
+body.typing .nav{display:none}
 [hidden]{display:none!important}
 button,input,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 button{border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -92,7 +95,7 @@ h1 em{letter-spacing:-.05em}
 .big{min-height:58px;border-radius:29px;padding:0 18px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;text-align:center;line-height:1.15;background:var(--soft)}
 .big.k{background:var(--ink);color:#fff}.big.y{background:var(--yel)}.big.w{background:#fff}
 .big svg{width:18px;height:18px}
-.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(calc(100% - 28px),440px);background:#fff;border-radius:40px;padding:8px;display:flex;justify-content:space-between;gap:4px;box-shadow:0 10px 30px rgba(40,50,80,.22);z-index:5}
+.nav{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(calc(100% - 28px),440px);background:#fff;border-radius:40px;padding:8px;display:flex;justify-content:space-between;gap:4px;box-shadow:0 10px 30px rgba(40,50,80,.22);z-index:5}
 .nav button{min-width:56px;height:60px;border-radius:30px;display:flex;align-items:center;justify-content:center;gap:10px;color:#626A80;position:relative;padding:0 16px}
 .nav button span.t{display:none}
 .nav button[aria-current=page]{background:var(--soft);color:var(--ink);flex:1}
@@ -126,7 +129,7 @@ textarea{min-height:110px;resize:vertical}
 .gal img{height:170px;width:240px;object-fit:cover;border-radius:30px;flex:none}
 .when{margin-top:10px;display:grid;gap:8px}
 .msg{white-space:pre-wrap;background:#fff;border-radius:28px;padding:18px 20px;margin-bottom:8px;color:#343948}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(104px + env(safe-area-inset-bottom));background:var(--ink);color:#fff;border-radius:28px;padding:8px 10px 8px 22px;min-height:54px;display:flex;align-items:center;gap:12px;z-index:9;width:max-content;max-width:calc(100% - 28px)}
+.toast{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(104px + env(safe-area-inset-bottom));background:var(--ink);color:#fff;border-radius:28px;padding:8px 10px 8px 22px;min-height:54px;display:flex;align-items:center;gap:12px;z-index:9;width:max-content;max-width:calc(100% - 28px)}
 .toast button{background:var(--yel);color:var(--ink);border-radius:20px;min-height:44px;padding:0 18px}
 .toast span{padding-right:10px}
 .load{height:420px;border-radius:var(--r);background:rgba(255,255,255,.45)}
@@ -135,14 +138,14 @@ textarea{min-height:110px;resize:vertical}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div id="scr" tabindex="-1"><div class="wrap">
   <header class="top">
     <button class="round" id="back" aria-label="Back to all homes"></button>
     <button class="me" id="me" hidden></button>
     <button class="round" id="bell" aria-label="Updates"></button>
   </header>
   <main id="main"></main>
-</div>
+</div></div>
 <nav class="nav" id="nav" aria-label="Sections"></nav>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="config.js"></script>
@@ -160,7 +163,8 @@ left:'<path d="m15 5-7 7 7 7" stroke="currentColor" stroke-width="2.800" stroke-
 out:'<path d="M7 17 17 7M9 7h8v8" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/>'};
 const ic=n=>{const s=document.createElement('span');s.style.display='contents';s.innerHTML='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">'+I[n]+'</svg>';return s};
 const h=(t,a,...k)=>{const e=document.createElement(t);for(const x in a||{}){const v=a[x];if(v==null||v===false)continue;if(x==='class')e.className=v;else if(x.startsWith('on'))e.addEventListener(x.slice(2),v);else e.setAttribute(x,v===true?'':v)}for(const c of k.flat())if(c!=null&&c!==false)e.append(c.nodeType?c:String(c));return e};
-const $=i=>document.getElementById(i),main=$('main');
+const $=i=>document.getElementById(i),main=$('main'),up=v=>{$('scr').scrollTop=v};
+const typ=e=>document.body.classList.toggle('typing',e.type==='focusin'&&matchMedia('(pointer:coarse)').matches&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName));addEventListener('focusin',typ);addEventListener('focusout',typ);
 const HK=(location.hash.match(/^#k=([\w-]+)/)||[])[1]||'';
 const hid=()=>{const x=location.hash.slice(1);try{return decodeURIComponent(HK?(x.split('/')[1]||''):x)}catch(e){return ''}};
 const hurl=id=>location.pathname+location.search+(HK?'#k='+HK+(id?'/'+encodeURIComponent(id):''):id?'#'+encodeURIComponent(id):'');
@@ -168,7 +172,7 @@ const STAGES=[['new','Not contacted'],['contacted','Contacted'],['replied','Repl
 const SN=Object.fromEntries(STAGES);
 let db=null,L=[],T={},NT=[],EV=[],IN=[],META={},TASTE={},ready=false,failed='',tab='home',filter='all',open=null,cards=new Map(),got={};
 const N={george:'George',maggie:'Maggie'};let me=null;try{const m=localStorage.getItem('hh-me');if(N[m])me=m}catch(e){}
-const setMe=m=>{me=m;fresh.clear();try{m?localStorage.setItem('hh-me',m):localStorage.removeItem('hh-me')}catch(e){}cards=new Map();shown='';paint();scrollTo(0,0)};
+const setMe=m=>{me=m;fresh.clear();try{m?localStorage.setItem('hh-me',m):localStorage.removeItem('hh-me')}catch(e){}cards=new Map();shown='';paint();up(0)};
 const fresh=new Set();
 const oth=()=>me==='george'?'maggie':'george';
 const ini=w=>h('span',{class:'ini '+(w==='maggie'?'m':''),'aria-hidden':'true'},w[0].toUpperCase());
@@ -238,14 +242,14 @@ function home(){const K=L.filter(l=>kindOf(l)===kind),x=sorted().filter(l=>kindO
  const out=[h('h1',null,(hr<12?'Morning ':hr<18?'Afternoon ':'Evening '),h('em',null,N[me]+','),h('br'),nn?nn+(nn===1?' new home':' new homes'):'nothing new yet'),
  h('p',{class:'sub'},(META.lastChecked?'Checked '+fmt(META.lastChecked)+'. ':'')+((kind==='coliving'?META.summaryColiving:META.summary)||''))];
  const un=unread(),as=alertState();
- if(un.length)out.push(h('div',{class:'note1'},ini(oth()),h('span',null,un.length===1?evT(un[0]):N[oth()]+' made '+un.length+' updates'),h('button',{onclick:()=>{if(un.length===1&&L.some(l=>l.id===un[0].listing))go(un[0].listing,un[0].kind==='note');else{tab='bell';paint();scrollTo(0,0)}}},'See')));
- else if((as==='off'||as==='install')&&!hideA)out.push(h('div',{class:'note1'},h('span',null,'Get an alert when '+N[oth()]+' adds something'),h('button',{onclick:()=>{if(as==='off')enable();else{tab='bell';paint();scrollTo(0,0)}}},as==='off'?'Turn on':'How'),h('button',{class:'x','aria-label':'Hide this',onclick:()=>{hideA=1;try{localStorage.setItem('hh-hide','1')}catch(e){}paint()}},ic('x'))));
+ if(un.length)out.push(h('div',{class:'note1'},ini(oth()),h('span',null,un.length===1?evT(un[0]):N[oth()]+' made '+un.length+' updates'),h('button',{onclick:()=>{if(un.length===1&&L.some(l=>l.id===un[0].listing))go(un[0].listing,un[0].kind==='note');else{tab='bell';paint();up(0)}}},'See')));
+ else if((as==='off'||as==='install')&&!hideA)out.push(h('div',{class:'note1'},h('span',null,'Get an alert when '+N[oth()]+' adds something'),h('button',{onclick:()=>{if(as==='off')enable();else{tab='bell';paint();up(0)}}},as==='off'?'Turn on':'How'),h('button',{class:'x','aria-label':'Hide this',onclick:()=>{hideA=1;try{localStorage.setItem('hh-hide','1')}catch(e){}paint()}},ic('x'))));
  out.push(h('div',{class:'kinds',role:'group','aria-label':'Type of home'},Object.keys(KN).map(k=>h('button',{class:k==='coliving'?'c':'','aria-pressed':String(kind===k),onclick:()=>setKind(k)},h('i'),KN[k].replace('co-','co\u2011')+'\u00a0('+L.filter(l=>kindOf(l)===k&&F.all[1](l)).length+')'))));
  out.push(h('div',{class:'filters',role:'group','aria-label':'Filter homes'},Object.keys(F).filter(k=>k!=='flex'||kind==='lease').map(k=>h('button',{class:'pill','aria-pressed':String(filter===k),onclick:()=>{filter=k;paint()}},F[k][0]+' '+K.filter(F[k][1]).length))));
  if(!ready)out.push(failed?empty(failed):h('div',{class:'grid','aria-label':'Loading'},h('div',{class:'load'}),h('div',{class:'load'})));
  else if(!x.length)out.push(empty({all:'No homes here yet. Tap + to add a listing link.',flex:'No short or flexible leases on the list right now.',prog:'Nothing in progress. Message an agent, then tap Mark contacted.',old:'Nothing archived. Homes you tap ✕ on, and homes that get leased or taken down, are kept here.'}[filter]));
  else{const keep=new Map();const g=h('div',{class:'grid'});for(const l of x){const sig=JSON.stringify([l,tr(l.id),isNew(l),me,notes(l.id),nope(l)]);let c=cards.get(l.id);if(!c||c.sig!==sig)c={sig,el:card(l)};keep.set(l.id,c);g.append(c.el)}cards=keep;out.push(g)}
- const ar=K.filter(F.old[1]).length;if(ready&&ar&&filter!=='old')out.push(h('button',{class:'big w',style:'width:100%;max-width:640px;margin:18px auto 0',onclick:()=>{filter='old';paint();scrollTo(0,0)}},'See '+ar+' archived',ic('right')));
+ const ar=K.filter(F.old[1]).length;if(ready&&ar&&filter!=='old')out.push(h('button',{class:'big w',style:'width:100%;max-width:640px;margin:18px auto 0',onclick:()=>{filter='old';paint();up(0)}},'See '+ar+' archived',ic('right')));
  return out}
 const empty=t=>h('div',{class:'panel'},t);
 const row=(l,a,b)=>h('button',{class:'row',onclick:()=>go(l.id)},pic(l.img)&&h('img',{src:pic(l.img),alt:''}),h('div',null,h('b',null,a),h('p',null,b),kd(l)),h('span',{class:'arr'},ic('right')));
@@ -275,7 +279,7 @@ async function enable(){try{const p=await Notification.requestPermission();if(p!
 async function disable(){const x=sub;sub=null;paint();try{await post('unsub',{endpoint:x.endpoint});await x.unsubscribe();toast('Alerts are off on this phone.')}catch(e){sub=x;paint();toast('Could not turn them off. Try again.')}}
 const tie=()=>{if(sub&&me&&HK&&Notification.permission==='granted')post('sub',{who:me,sub:sub.toJSON(),quiet:true}).catch(()=>{})};
 if(pushOk)navigator.serviceWorker.register('sw.js').then(async r=>{reg=await navigator.serviceWorker.ready;sub=await reg.pushManager.getSubscription();tie();if(ready&&!open)paint()}).catch(()=>{});
-if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{const i=e.data&&e.data.open;if(!i)return;if(L.some(l=>l.id===i))go(i);else{open=null;history.replaceState(null,'',hurl(''));tab='bell';paint();scrollTo(0,0)}});
+if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{const i=e.data&&e.data.open;if(!i)return;if(L.some(l=>l.id===i))go(i);else{open=null;history.replaceState(null,'',hurl(''));tab='bell';paint();up(0)}});
 function alerts(){const s=alertState(),o=N[oth()];
  if(s==='on')return h('div',{class:'note1'},h('span',null,'Alerts are on for '+N[me]+' on this phone'),h('button',{onclick:disable,style:'background:var(--soft)'},'Turn off'));
  if(s==='off')return h('div',{class:'panel',style:'margin-bottom:18px'},h('p',null,'Get a phone alert when '+o+' adds a note, votes or updates a home.'),h('button',{class:'big y',onclick:enable},'Turn on alerts'));
@@ -318,11 +322,11 @@ function detail(l){const u=safe(l.url),st={},ht={};
  return h('div',{class:'view dgrid'},hero,side)}
 async function copy(){const m=$('msg');try{await navigator.clipboard.writeText(m.textContent);toast('Copied. Paste it into WhatsApp.')}catch(e){const r=document.createRange();r.selectNodeContents(m);const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Selected. Use Copy on your phone.')}}
 
-let y=0;function go(id,n){y=scrollY;open=id;history.pushState(null,'',hurl(id));paint();scrollTo(0,0);if(n&&$('notes'))$('notes').scrollIntoView()}
-function home_(){if(open){open=null;history.replaceState(null,'',hurl(''));paint();scrollTo(0,y)}else{tab='home';paint();scrollTo(0,0)}}
+let y=0;function go(id,n){y=$('scr').scrollTop;open=id;history.pushState(null,'',hurl(id));paint();up(0);if(n&&$('notes'))$('notes').scrollIntoView()}
+function home_(){if(open){open=null;history.replaceState(null,'',hurl(''));paint();up(y)}else{tab='home';paint();up(0)}}
 function chrome(){const n=ready&&me?reminders().length+unread().length:0;$('back').replaceChildren(ic(open?'left':'home'));$('bell').replaceChildren(ic('bell'),n?h('span',{class:'dot'},n):'');$('bell').setAttribute('aria-label',n?n+' updates':'Updates');
  $('me').hidden=$('bell').hidden=$('nav').hidden=!me;if(me){$('me').replaceChildren(ini(me),h('span',null,N[me]));$('me').setAttribute('aria-label','You are '+N[me]+'. Tap to switch person')}
- $('nav').replaceChildren(...[['home','Homes','home'],['bell','Updates','bell'],['hearts','Loved','heart'],['add','Add a link','plus']].map(([k,t,i])=>h('button',{'aria-label':t,'aria-current':tab===k&&!open?'page':null,onclick:()=>{open=null;history.replaceState(null,'',hurl(''));if(k!=='bell')fresh.clear();tab=k;paint();scrollTo(0,0)}},ic(i),h('span',{class:'t'},t),k==='bell'&&n&&tab!=='bell'?h('span',{class:'dot'},n):null)))}
+ $('nav').replaceChildren(...[['home','Homes','home'],['bell','Updates','bell'],['hearts','Loved','heart'],['add','Add a link','plus']].map(([k,t,i])=>h('button',{'aria-label':t,'aria-current':tab===k&&!open?'page':null,onclick:()=>{open=null;history.replaceState(null,'',hurl(''));if(k!=='bell')fresh.clear();tab=k;paint();up(0)}},ic(i),h('span',{class:'t'},t),k==='bell'&&n&&tab!=='bell'?h('span',{class:'dot'},n):null)))}
 let shown='';
 const picker=()=>[h('h1',null,'Hey, ',h('em',null,'who is this?')),h('p',{class:'sub'},'Pick once on this phone. Your choices, notes and status changes will carry your name.'),h('div',{class:'pick'},Object.keys(N).map(w=>h('button',{onclick:()=>setMe(w)},ini(w),N[w],h('span',{class:'arr'},ic('right')))))];
 function paint(){chrome();{const o=open&&L.find(x=>x.id===open);document.documentElement.dataset.k=me&&(o?kindOf(o):tab==='home'?kind:'lease')}if(!me){shown='pick';main.replaceChildren(...picker());return}const l=open&&L.find(x=>x.id===open);
@@ -330,7 +334,7 @@ function paint(){chrome();{const o=open&&L.find(x=>x.id===open);document.documen
  if(open&&ready)open=null;
  if(tab==='add'){if(shown!=='add'){main.replaceChildren(...add());shown='add'}inboxList();return}
  const f=document.querySelector('.filters'),sx=f?f.scrollLeft:0;shown=tab;main.replaceChildren(...(tab==='bell'?bell():tab==='hearts'?hearts():home()));const g=document.querySelector('.filters');if(g)g.scrollLeft=sx}
-$('back').onclick=home_;$('me').onclick=()=>setMe(null);$('bell').onclick=()=>{open=null;tab='bell';paint();scrollTo(0,0)};
+$('back').onclick=home_;$('me').onclick=()=>setMe(null);$('bell').onclick=()=>{open=null;tab='bell';paint();up(0)};
 const nav=()=>{const i=hid();if(i!==(open||'')){open=i||null;paint()}};addEventListener('hashchange',nav);addEventListener('popstate',nav);
 open=hid()||null;if(open==='_updates'){open=null;tab='bell';history.replaceState(null,'',hurl(''))}paint();
 const unlock=()=>{const i=h('input',{id:'pk',type:'text',placeholder:'Paste the whole link',autocomplete:'off'});return h('form',{onsubmit:e=>{e.preventDefault();const m=i.value.match(/#k=([\w-]+)/);if(!m){toast('That link has no key. Copy the whole link.');return}location.hash='k='+m[1];location.reload()}},h('label',{for:'pk'},'Paste your private Home Hunt link'),i,h('button',{class:'big k',style:'width:100%;margin-top:10px'},'Open the list'))};
@@ -343,7 +347,7 @@ const timer=setTimeout(()=>fail('The list is taking a while. Check your connecti
  db.collection('tracking').onSnapshot(s=>{T=Object.fromEntries(docs(s).map(d=>[d.id,d]));got.t=1;done()},er);
  db.collection('notes').onSnapshot(s=>{NT=docs(s);if(ready)paint()},()=>{});
  let known=null;db.collection('events').onSnapshot(s=>{EV=docs(s);const n=known&&EV.filter(e=>!known.has(e.id)&&!e.seen&&me&&e.who!==me);known=new Set(EV.map(e=>e.id));if(!ready)return;
-  const e=n&&n[0];paint();if(e&&!document.hidden&&tab!=='bell')toast(n.length>1?N[e.who]+' made '+n.length+' updates':evT(e),()=>{if(n.length===1&&L.some(l=>l.id===e.listing))go(e.listing,e.kind==='note');else{open=null;tab='bell';paint();scrollTo(0,0)}},'See')},()=>{});
+  const e=n&&n[0];paint();if(e&&!document.hidden&&tab!=='bell')toast(n.length>1?N[e.who]+' made '+n.length+' updates':evT(e),()=>{if(n.length===1&&L.some(l=>l.id===e.listing))go(e.listing,e.kind==='note');else{open=null;tab='bell';paint();up(0)}},'See')},()=>{});
  db.collection('inbox').onSnapshot(s=>{IN=docs(s);if(ready)paint()},()=>{});
  db.collection('meta').onSnapshot(s=>{META=docs(s).find(d=>d.id==='status')||{};TASTE=docs(s).find(d=>d.id==='taste')||{};if(ready)paint()},()=>{});
 }catch(e){fail('The shared list is not available here. Open your private link again in a moment.')}})();
