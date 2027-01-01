@@ -22,6 +22,8 @@ body{font:500 16px/1.4 "Inter Tight",system-ui,sans-serif;color:var(--ink);backg
 /* The page never scrolls. Only #scr does, so the nav below cannot move. */
 #scr{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:env(safe-area-inset-top) 0 calc(130px + env(safe-area-inset-bottom));outline:0}
 body.typing .nav{display:none}
+#ptr{position:absolute;z-index:4;left:50%;top:calc(env(safe-area-inset-top) + 10px);width:44px;height:44px;margin-left:-22px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 6px 18px rgba(40,50,80,.2);opacity:0;pointer-events:none;transform:translateY(-60px)}
+#ptr i{width:20px;height:20px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ink)}#ptr.go i{animation:sp .7s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}
 [hidden]{display:none!important}
 button,input,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 button{border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -76,6 +78,9 @@ h1 em{letter-spacing:-.05em}
 .row.fresh{box-shadow:inset 0 0 0 3px var(--yel)}.row .ini{margin-left:6px;width:44px;height:44px}
 .note1{background:#fff;border-radius:30px;padding:10px 10px 10px 20px;display:flex;align-items:center;gap:12px;margin-bottom:18px;max-width:640px;min-height:64px}
 .note1 span:not(.ini){flex:1}.note1 button{min-height:46px;border-radius:23px;padding:0 18px;background:var(--yel);flex:none}.note1 .x{background:none;padding:0;width:44px;display:grid;place-items:center;color:var(--mute)}
+.task{background:#fff;border-radius:32px;padding:10px}.tk{display:flex;align-items:center;gap:14px;width:100%;text-align:left}.tk img{width:76px;height:76px;border-radius:24px;object-fit:cover;flex:none}
+.tt{flex:1;min-width:0}.tt b{display:block;font-weight:600;font-size:18px;letter-spacing:-.025em}.tt span,.tt small{display:block;font-size:15px;color:var(--mute)}.tt small{font-size:14px}.tk .arr{background:var(--yel);color:var(--ink);flex:none}
+.big.wa{background:#1F6B45;color:#fff}.addno{width:100%;min-height:44px;font-size:14px;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
 .h2{font-size:22px;font-weight:600;letter-spacing:-.03em;margin:30px 0 12px}
 .panel p+button,.panel p+.big{margin-top:14px;width:100%}
 .me{min-height:48px;padding:0 18px 0 6px;border-radius:24px;background:var(--pill);display:flex;align-items:center;gap:10px}
@@ -87,7 +92,7 @@ h1 em{letter-spacing:-.05em}
 .by{display:flex;gap:10px;align-items:center;margin-top:12px;color:var(--mute)}.by .ini{width:30px;height:30px;font-size:14px}
 .said{background:#fff;border-radius:28px;padding:16px 18px;margin-bottom:8px;display:flex;gap:12px;color:#343948;white-space:pre-wrap;overflow-wrap:anywhere}
 .tag{background:#fff;border-radius:18px;padding:7px 14px;font-size:14px}
-.tag.k{background:var(--ink);color:#fff}.tag.r{background:var(--red);color:#fff}.tag.g{background:var(--grn);color:#fff}
+.tag.y{background:var(--yel)}.tag.k{background:var(--ink);color:#fff}.tag.r{background:var(--red);color:#fff}.tag.g{background:var(--grn);color:#fff}
 .detail{position:absolute;right:12px;bottom:12px;min-height:54px;padding:0 8px 0 22px;border-radius:27px;background:var(--yel);display:flex;gap:12px;align-items:center}
 .arr{width:38px;height:38px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center}
 .arr svg{width:18px;height:18px}
@@ -138,6 +143,7 @@ textarea{min-height:110px;resize:vertical}
 </style>
 </head>
 <body>
+<div id="ptr" aria-hidden="true"><i></i></div>
 <div id="scr" tabindex="-1"><div class="wrap">
   <header class="top">
     <button class="round" id="back" aria-label="Back to all homes"></button>
@@ -149,7 +155,7 @@ textarea{min-height:110px;resize:vertical}
 <nav class="nav" id="nav" aria-label="Sections"></nav>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="config.js"></script>
-<script src="store.js"></script>
+<script src="store.js?v=6"></script>
 <script>
 (()=>{
 const I={home:'<path d="M12 3.2 3.5 10v9.2c0 .9.7 1.6 1.6 1.6H10v-6h4v6h4.900c.9 0 1.600-.7 1.600-1.600V10z" fill="currentColor"/>',
@@ -188,8 +194,12 @@ const kd=l=>h('span',{class:'kd'+(kindOf(l)==='coliving'?' c':'')},KN[kindOf(l)]
 const VT={yes:['Interested','heart','♥'],maybe:['Maybe','ask','?'],no:['No','x','✕']};
 const vote=(id,w)=>{const v=tr(id)[w];return v===true?'yes':v==='maybe'||v==='no'?v:''};
 const setVote=(l,v)=>{const n=vote(l.id,me)===v?'':v;save(l.id,{[me]:n==='yes'?true:n||false},n==='yes'&&vote(l.id,oth())==='yes'?'It’s a match. You both love '+l.name:n==='no'&&vote(l.id,oth())!=='yes'?'Moved to Archived: '+l.name:n?l.name+': '+VT[n][0]:'Choice removed')};
-const match=l=>vote(l.id,'george')==='yes'&&vote(l.id,'maggie')==='yes';
-const nope=l=>vote(l.id,me)==='no'&&vote(l.id,oth())!=='yes';
+// Two votes make one shared verdict. Score orders the list, highest first.
+const verdict=l=>{const k=[vote(l.id,'george')||'-',vote(l.id,'maggie')||'-'].sort().join();return({'yes,yes':['both','You both love it',6],'maybe,yes':['strong','Strong maybe',5],'no,yes':['talk','Talk it over',3],'maybe,maybe':['maybe','Maybe',3],'maybe,no':['out','Rejected',0],'no,no':['out','Rejected',0],'-,yes':['wait','',4],'-,maybe':['wait','',2.5],'-,no':['wait','',1],'-,-':['none','',2]})[k]};
+const match=l=>verdict(l)[0]==='both';
+// Rejected together, or I said no and the other has not voted yet.
+const nope=l=>verdict(l)[0]==='out'||(vote(l.id,me)==='no'&&!vote(l.id,oth()));
+let ord=null;
 const notes=id=>NT.filter(n=>n.listing===id).sort((a,b)=>a.at<b.at?-1:1);
 const unread=()=>EV.filter(e=>!e.seen&&e.who!==me);
 const seen=id=>{if(document.hidden||!db||!me)return;const u=unread().filter(e=>!id||e.listing===id);if(!u.length)return;u.forEach(e=>e.seen=true);db.call('hh_seen',{who:me,listing:id||null}).catch(()=>{})};
@@ -204,15 +214,27 @@ const fmt=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleString('en-SG',{w
 const sorted=()=>[...L].sort((a,b)=>(gone(a)||stage(a.id)==='passed')-(gone(b)||stage(b.id)==='passed')||(a.rank??99)-(b.rank??99));
 const F={all:['All homes',l=>!gone(l)&&stage(l.id)!=='passed'&&!nope(l)],flex:['1 year or flexible',l=>!gone(l)&&stage(l.id)!=='passed'&&!nope(l)&&flex(l)],prog:['In progress',l=>!gone(l)&&!['new','passed'].includes(stage(l.id))],old:['Archived',l=>gone(l)||stage(l.id)==='passed'||nope(l)]};
 
-function reminders(){const r=[];for(const l of sorted()){const t=tr(l.id),s=stage(l.id),liked=['george','maggie'].some(w=>['yes','maybe'].includes(vote(l.id,w)));if(nope(l)&&s==='new')continue;
- if(gone(l)){if(s!=='passed'&&(s!=='new'||liked))r.push([l,l.status==='leased'?'Leased':'Taken down','This one is no longer available. Mark it passed to clear this.']);continue}
+const SAVE_NO=false; // turn on once the database accepts saved numbers
+const tel=l=>{const d=String(tr(l.id).phone||l.phone||'').replace(/\D/g,'');return /^[89]\d{7}$/.test(d)?'65'+d:d.length>=8?d:''};
+const first=l=>l.agent?' '+l.agent.split(' ')[0]:'';
+const text=l=>{const q=stage(l.id),b='Hi'+first(l)+', ';return q==='contacted'?b+'just following up on '+l.name+' ('+money(l.rent)+'). Is it still available? We would love to view it. Thank you, '+N[me]:q==='new'?message(l):b+'thanks for getting back to me on '+l.name+'. When could we view it? Thank you, '+N[me]};
+const wa=l=>tel(l)?'https://wa.me/'+tel(l)+'?text='+encodeURIComponent(text(l)):'';
+function reminders(){const r=[];for(const l of sorted()){const t=tr(l.id),s=stage(l.id),mine=vote(l.id,me)==='yes',liked=Object.keys(N).some(w=>['yes','maybe'].includes(vote(l.id,w))),add=(p,a,b)=>r.push({l,p,a,b,s});
+ if(nope(l)&&s==='new')continue;
+ if(gone(l)){if(s!=='passed'&&(s!=='new'||liked))add(6,l.status==='leased'?'Leased':'Taken down','No longer available. Tap Passed on its page to clear this.');continue}
  if(s==='passed')continue;
- if(s==='contacted'&&t.stageAt&&now()-Date.parse(t.stageAt)>=2*DAY)r.push([l,'Chase the agent',(N[t.stageBy]?N[t.stageBy]+' contacted them ':'Contacted ')+ago(t.stageAt)+', no reply marked yet.']);
- if(s==='viewing'){if(!t.viewingAt)r.push([l,'Set the viewing time','Booked, but no date saved.']);else{const d=Date.parse(t.viewingAt)-now();r.push([l,d>0?'Viewing '+fmtV(t.viewingAt):'How did the viewing go?',d>0?'Coming up.':'It was '+fmtV(t.viewingAt)+'. Move it on or pass.'])}}
- if(s==='negotiating')r.push([l,'Close the deal','Negotiating since '+(ago(t.stageAt)||'recently')+'. Get the lease length in writing.']);
- if(l.prevRent&&l.rent<l.prevRent)r.push([l,'Rent dropped','From '+money(l.prevRent)+' to '+money(l.rent)+'.']);
- if(s==='replied')r.push([l,'Book the viewing','The agent replied '+(ago(t.stageAt)||'')+'.']);
-}return r}
+ if(s==='new'&&mine&&vote(l.id,oth())!=='no')add(match(l)?2:3,'Message the agent',match(l)?'You both love this one':'You love this one');
+ if(s==='contacted'){const d=t.stageAt?now()-Date.parse(t.stageAt):DAY,w=(N[t.stageBy]?N[t.stageBy]+' messaged ':'Messaged ')+(ago(t.stageAt)||'before');add(d>=.8*DAY?4:5,d>=.8*DAY?'Chase the agent':'Waiting for a reply',w)}
+ if(s==='viewing'){if(!t.viewingAt)add(1,'Set the viewing time','Booked, but no date saved');else{const d=Date.parse(t.viewingAt)-now();add(0,d>0?'Viewing '+fmtV(t.viewingAt):'How did the viewing go?',d>0?'Singapore time':'It was '+fmtV(t.viewingAt)+'. Move it on or pass')}}
+ if(s==='negotiating')add(1,'Close the deal','Negotiating since '+(ago(t.stageAt)||'recently')+'. Get the lease length in writing');
+ if(s==='replied')add(1,'Book the viewing','The agent replied '+(ago(t.stageAt)||''));
+}return r.sort((a,b)=>a.p-b.p)}
+function task({l,p,a,b,s}){const u=safe(l.url),w=wa(l),live=p<6,by=()=>({stageAt:new Date().toISOString(),stageBy:me});
+ return h('article',{class:'task'},h('button',{class:'tk',onclick:()=>go(l.id)},pic(l.img)&&h('img',{src:pic(l.img),alt:''}),h('span',{class:'tt'},h('b',null,a),h('span',null,l.name+', '+money(l.rent)),h('small',null,b)),h('span',{class:'arr'},ic('right'))),
+ live&&h('div',{class:'acts'},w?h('a',{class:'big wa',href:w,target:'_blank',rel:'noopener'},'WhatsApp'+first(l)):u&&h('a',{class:'big wa',href:u,target:'_blank',rel:'noopener'},'WhatsApp on listing',ic('out')),
+  s==='new'?h('button',{class:'big',onclick:()=>setStage(l,'contacted')},'I messaged them'):s==='contacted'?h('button',{class:'big',onclick:()=>setStage(l,'replied')},'They replied'):h('button',{class:'big',onclick:()=>go(l.id)},'Update'),
+  s==='contacted'&&p===4&&h('button',{class:'big',style:'grid-column:1/-1',onclick:()=>save(l.id,by(),'Noted. I will remind you again tomorrow')},'I chased them today')),
+ SAVE_NO&&live&&!w&&h('button',{class:'addno',onclick:()=>go(l.id,'ph')},'Number is not public. Save it once for one-tap WhatsApp'))}
 
 const chains={};
 async function save(id,patch,undo){const before={...tr(id)};T={...T,[id]:{...before,...patch}};paint();
@@ -228,7 +250,7 @@ const chips=(l,full)=>h('div',{class:'chips'},leaseChip(l),l.sqft&&h('span',{cla
 function tags(l){const s=stage(l.id),t=tr(l.id),o=[];if(gone(l))o.push(h('span',{class:'tag r'},l.status==='leased'?'Leased':'Taken down'));else if(isNew(l))o.push(h('span',{class:'tag g'},'New'));
  if(l.prevRent&&l.rent<l.prevRent)o.push(h('span',{class:'tag g'},'Rent down'));
  if(s!=='new')o.push(h('span',{class:'tag k'},(s==='viewing'&&t.viewingAt?'Viewing '+fmtV(t.viewingAt):SN[s])+(N[t.stageBy]?' · '+N[t.stageBy]:'')));
- if(match(l))o.push(h('span',{class:'tag g'},'♥ You both love it'));else for(const w in N){const v=vote(l.id,w);if(v)o.push(h('span',{class:'tag'},N[w]+' '+VT[v][2]))}return h('div',{class:'tags'},o)}
+ const vd=verdict(l);if(vd[1])o.push(h('span',{class:'tag'+(vd[0]==='both'?' g':vd[0]==='out'?' r':vd[0]==='strong'?' y':'')},(vd[0]==='both'?'♥ ':'')+vd[1]));if(!match(l))for(const w in N){const v=vote(l.id,w);if(v)o.push(h('span',{class:'tag'},N[w]+' '+VT[v][2]))}return h('div',{class:'tags'},o)}
 const shot=(l,...x)=>{const d=h('div',{class:'shot'});const u=pic(l.img);if(u)d.append(h('img',{src:u,alt:l.name+', main listing photo',loading:'lazy',onerror:e=>e.target.replaceWith(h('div',{class:'noimg'},'Photo unavailable'))}));else d.append(h('div',{class:'noimg'},'No photo yet'));d.append(tags(l),h('div',{class:'vote',role:'group','aria-label':'Your choice for '+l.name},Object.keys(VT).map(v=>h('button',{class:'v-'+v,'data-v':v,title:VT[v][0],'aria-pressed':String(vote(l.id,me)===v),'aria-label':VT[v][0]+': '+l.name,onclick:()=>setVote(l,v)},ic(VT[v][1])))),...x);return d};
 const NEXT={new:['Mark contacted','contacted'],contacted:['They replied','replied'],replied:['Book a viewing',null],viewing:['Negotiating','negotiating'],negotiating:['Update status',null],passed:['Bring back','new']};
 function strip(l){const n=notes(l.id),z=n[n.length-1];return h('button',{class:'nstrip',onclick:()=>go(l.id,1),'aria-label':(n.length?n.length+' notes on ':'Add a note to ')+l.name},z?[ini(z.who),h('span',{class:'tx'},z.body),h('b',null,n.length===1?'1 note':n.length+' notes')]:[h('span',{class:'tx'},'No notes yet'),h('b',null,'Add a note')])}
@@ -238,7 +260,7 @@ function card(l){const s=stage(l.id),n=NEXT[s],u=safe(l.url);
  chips(l),shot(l,h('button',{class:'detail',onclick:()=>go(l.id),'aria-label':'Details for '+l.name},'Details',h('span',{class:'arr'},ic('right')))),strip(l),
  h('div',{class:'acts'},u&&h('a',{class:'big k',href:u,target:'_blank',rel:'noopener'},'Open listing',ic('out')),nope(l)?h('button',{class:'big y',onclick:()=>save(l.id,{[me]:false,...(s==='passed'?{stage:'new',stageAt:new Date().toISOString(),stageBy:me}:{})},l.name+' is back on your list')},'Bring back'):h('button',{class:'big',onclick:()=>n[1]?setStage(l,n[1]):go(l.id)},n[0])))}
 
-function home(){const K=L.filter(l=>kindOf(l)===kind),x=sorted().filter(l=>kindOf(l)===kind&&F[filter][1](l)),nn=K.filter(isNew).length,hr=new Date().getHours();
+function home(){const K=L.filter(l=>kindOf(l)===kind),ok_=kind+filter,x=(()=>{if(!ord||ord.k!==ok_)ord={k:ok_,i:new Map([...sorted()].sort((a,b)=>verdict(b)[2]-verdict(a)[2]).map((l,i)=>[l.id,i]))};return L.filter(l=>kindOf(l)===kind&&F[filter][1](l)).sort((a,b)=>(ord.i.get(a.id)??99)-(ord.i.get(b.id)??99))})(),nn=K.filter(isNew).length,hr=new Date().getHours();
  const out=[h('h1',null,(hr<12?'Morning ':hr<18?'Afternoon ':'Evening '),h('em',null,N[me]+','),h('br'),nn?nn+(nn===1?' new home':' new homes'):'nothing new yet'),
  h('p',{class:'sub'},(META.lastChecked?'Checked '+fmt(META.lastChecked)+'. ':'')+((kind==='coliving'?META.summaryColiving:META.summary)||''))];
  const un=unread(),as=alertState();
@@ -257,13 +279,14 @@ const lname=id=>(L.find(l=>l.id===id)||{}).name||'a home';
 const evT=e=>{const w=N[e.who]||'Someone',n=lname(e.listing);return e.kind==='heart'?(e.body==='maybe'?w+' says maybe to '+n:e.body==='no'?w+' said no to '+n:w+' loves '+n):e.kind==='note'?w+' wrote on '+n:e.kind==='stage'?w+' marked '+n+': '+(SN[e.body]||e.body):e.kind==='viewing'?w+' set a viewing at '+n:w+' added a link'};
 const evB=e=>e.kind==='note'?'“'+e.body+'” ':e.kind==='viewing'?fmtV(e.body)+' Singapore time. ':'';
 function bell(){const r=reminders();unread().forEach(e=>fresh.add(e.id));const ev=[...EV].sort((a,b)=>a.at<b.at?1:-1).slice(0,40),n=ev.filter(e=>fresh.has(e.id)).length;setTimeout(()=>tab==='bell'&&!open&&seen(),0);
- return[h('h1',null,n?[h('em',null,N[oth()]+' '),'made '+n+(n===1?' update':' updates')]:'All caught up'),h('p',{class:'sub'},'Everything you and '+N[oth()]+' do on the list shows up here.'),alerts(),
- r.length?h('h2',{class:'h2'},'To do'):null,r.length?h('div',{class:'list'},r.map(([l,a,b])=>row(l,a,l.name+'. '+b))):null,
+ return[h('h1',null,n?[h('em',null,N[oth()]+' '),'made '+n+(n===1?' update':' updates')]:'All caught up'),h('p',{class:'sub'},'Who to message today, and what '+N[oth()]+' has been up to.'),alerts(),
+ h('h2',{class:'h2'},'To do'+(r.length?' ('+r.length+')':'')),r.length?h('div',{class:'list'},r.map(task)):empty('Tap ♥ on a home and it shows up here with a WhatsApp button.'),
  h('h2',{class:'h2'},'Activity'),ev.length?h('div',{class:'list'},ev.map(e=>{const l=L.find(x=>x.id===e.listing);return h(l?'button':'div',{class:'row'+(fresh.has(e.id)?' fresh':''),onclick:l?()=>go(l.id,e.kind==='note'):null},ini(e.who),h('div',{style:'min-width:0;flex:1;overflow-wrap:anywhere'},h('b',null,e.who===me?evT(e).replace(N[me]+' loves','You love').replace(N[me]+' says','You said').replace(N[me],'You'):evT(e)),h('p',null,evB(e)+since(e.at))),l&&h('span',{class:'arr'},ic('right')))})):empty('Nothing yet. Tap ♥, ? or ✕ on a home, or leave a note.')].filter(Boolean)}
-function hearts(){const A=sorted(),v=(l,w)=>vote(l.id,w),both=A.filter(match),one=A.filter(l=>!match(l)&&(v(l,'george')==='yes'||v(l,'maggie')==='yes')),may=A.filter(l=>!both.includes(l)&&!one.includes(l)&&(v(l,'george')==='maybe'||v(l,'maggie')==='maybe'));
- const say=l=>Object.keys(N).map(w=>N[w]+': '+(v(l,w)?VT[v(l,w)][0].toLowerCase():'not voted')).join(', ')+(gone(l)?'. No longer available':'');
- const sec=(t,x)=>x.length?[h('h2',{class:'h2'},t),h('div',{class:'list'},x.map(l=>row(l,l.name+', '+money(l.rent),say(l))))]:[];
- return[h('h1',null,'Homes you ',h('em',null,'love')),h('p',{class:'sub'},both.length?both.length+(both.length===1?' match':' matches')+' so far.':'No matches yet. When you both tap ♥ on a home, it lands here.'),...sec('You both love',both),...sec('One of you loves',one),...sec('Maybe',may),both.length+one.length+may.length?null:empty('Tap ♥ or ? on a home to save it here.'),taste()].filter(Boolean)}
+function hearts(){const A=sorted().filter(l=>!gone(l)&&stage(l.id)!=='passed'),is=k=>A.filter(l=>verdict(l)[0]===k),both=is('both'),wait=is('wait').filter(l=>!nope(l));
+ const say=l=>Object.keys(N).map(w=>N[w]+' '+(vote(l.id,w)?VT[vote(l.id,w)][2]:'not voted')).join(', ');
+ const sec=(t,x,p)=>x.length?[h('h2',{class:'h2'},t),p&&h('p',{class:'sub',style:'margin:-6px 0 12px'},p),h('div',{class:'list'},x.map(l=>row(l,l.name+', '+money(l.rent),say(l))))]:[];
+ const all=[...sec('You both love',both),...sec('Strong maybe',is('strong'),'One of you loves it, the other is not sure.'),...sec('Talk it over',is('talk'),'One loves it, one said no. Decide together.'),...sec('Maybe',is('maybe')),...sec('Waiting for a vote',wait)];
+ return[h('h1',null,'Your ',h('em',null,'shortlist')),h('p',{class:'sub'},both.length?both.length+(both.length===1?' match':' matches')+' so far.':'No matches yet. When you both tap ♥ on a home, it lands here.'),...all,all.length?null:empty('Tap ♥ or ? on a home to save it here.'),taste()].filter(Boolean)}
 function taste(){const a=k=>Array.isArray(TASTE[k])?TASTE[k].filter(x=>typeof x==='string').slice(0,6):[],y=a('likes'),n=a('dislikes');
  return h('section',null,h('h2',{class:'h2'},'Your taste so far'),h('div',{class:'panel'},y.length?[h('b',null,'You like'),h('div',{class:'chips',style:'padding:8px 0 14px'},y.map(t=>h('span',{class:'chip good'},t)))]:null,n.length?[h('b',null,'You avoid'),h('div',{class:'chips',style:'padding:8px 0 14px'},n.map(t=>h('span',{class:'chip warn'},t)))]:null,h('p',{style:'color:var(--mute)'},y.length||n.length?'Learned from your votes and notes. If something is wrong, say so in a note and the next morning check picks it up.':'Every morning the search reads your votes and notes to learn what you like. Notes that say why help most.')))}
 // Phone alerts
@@ -274,10 +297,10 @@ const alertState=()=>!pushOk?(ios&&!solo?'install':'none'):Notification.permissi
 const post=async(p,b)=>{const r=await fetch(FN+p,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({k:HK,...b})});if(!r.ok)throw new Error(p+r.status);return r.json()};
 async function enable(){try{const p=await Notification.requestPermission();if(p!=='granted'){paint();toast('Alerts are blocked. Allow them in your phone settings.');return}
  toast('Turning on alerts…');const r=reg||await navigator.serviceWorker.ready,{key}=await(await fetch(FN+'key')).json(),b=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-key.length%4)%4)),c=>c.charCodeAt(0));
- const x=await r.pushManager.getSubscription()||await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b});const o=await post('sub',{who:me,sub:x.toJSON()});sub=x;paint();toast(o.status>=200&&o.status<300?'Alerts are on. A test one is on its way.':'Saved, but the test alert did not go through.')}
+ const x=await r.pushManager.getSubscription()||await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b});const o=await post('sub',{who:me,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,sub:x.toJSON()});sub=x;paint();toast(o.status>=200&&o.status<300?'Alerts are on. A test one is on its way.':'Saved, but the test alert did not go through.')}
  catch(e){paint();toast('Could not turn on alerts. Try again in a moment.')}}
 async function disable(){const x=sub;sub=null;paint();try{await post('unsub',{endpoint:x.endpoint});await x.unsubscribe();toast('Alerts are off on this phone.')}catch(e){sub=x;paint();toast('Could not turn them off. Try again.')}}
-const tie=()=>{if(sub&&me&&HK&&Notification.permission==='granted')post('sub',{who:me,sub:sub.toJSON(),quiet:true}).catch(()=>{})};
+const tie=()=>{if(sub&&me&&HK&&Notification.permission==='granted')post('sub',{who:me,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,sub:sub.toJSON(),quiet:true}).catch(()=>{})};
 if(pushOk)navigator.serviceWorker.register('sw.js').then(async r=>{reg=await navigator.serviceWorker.ready;sub=await reg.pushManager.getSubscription();tie();if(ready&&!open)paint()}).catch(()=>{});
 if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{const i=e.data&&e.data.open;if(!i)return;if(L.some(l=>l.id===i))go(i);else{open=null;history.replaceState(null,'',hurl(''));tab='bell';paint();up(0)}});
 function alerts(){const s=alertState(),o=N[oth()];
@@ -294,7 +317,8 @@ function inboxList(){const b=$('inbox');if(!b)return;b.replaceChildren(...(IN.le
 const message=l=>kindOf(l)==='coliving'?'Hi'+(l.agent?' '+l.agent.split(' ')[0]:'')+', do you have a private studio for two at '+l.name+' from around 1 February? We need our own bathroom and kitchen, nothing shared, for about 6 months with the option to extend. What are the 6-month rate, deposit and fees, and how much storage is inside? Thank you, '+N[me]:'Hi'+(l.agent?' '+l.agent.split(' ')[0]:'')+', is '+l.name+' ('+money(l.rent)+') still available? It is for my '+(me==='maggie'?'husband':'wife')+' and me, whole unit, moving in around 1 February. '+(l.leaseMonths>12?'We are looking for a 1-year lease, or 2 years with a break clause after 12 months. Would the owner consider that?':l.leaseMonths===12?'The 1-year lease suits us. Could the owner allow an early exit after 6 months with 2 months\u2019 notice?':'What lease lengths would the owner accept? We are looking for 6 to 12 months.')+' When could we view it? Thank you, '+N[me];
 let D=null;
 function detail(l){const u=safe(l.url),st={},ht={};
- const byBox=h('div',{class:'by'}),said=h('div'),hero=h('div'),chipBox=h('div'),when=h('div',{class:'when'}),dt=h('input',{type:'datetime-local',id:'dt'}),cal=h('div'),note=h('textarea',{id:'nt',maxlength:'2000',placeholder:'What you like or don’t like, and why…'}),theirs=h('div',{class:'by'});
+ const byBox=h('div',{class:'by'}),said=h('div'),hero=h('div'),chipBox=h('div'),when=h('div',{class:'when'}),dt=h('input',{type:'datetime-local',id:'dt'}),cal=h('div'),note=h('textarea',{id:'nt',maxlength:'2000',placeholder:'What you like or don’t like, and why…'}),theirs=h('div',{class:'by'}),msgBox=h('div',{class:'msg',id:'msg'}),waBox=h('div'),ph=h('input',{id:'ph',type:'tel',inputmode:'tel',autocomplete:'off',placeholder:'+65 …'});
+ ph.addEventListener('change',()=>{const d=ph.value.replace(/\D/g,'');if(d&&(d.length<8||d.length>15)){toast('That does not look like a full number.');return}save(l.id,{phone:d},d?'Number saved for '+l.name:'Number removed')});
  const loc=t=>{const d=new Date(t);return isNaN(d)?'':new Date(+d+288e5).toISOString().slice(0,16)};
  dt.addEventListener('change',()=>{const d=new Date(dt.value+':00+08:00');if(!isNaN(d))save(l.id,{viewingAt:d.toISOString(),viewingBy:me,stage:'viewing',stageAt:tr(l.id).stageAt||new Date().toISOString()})});
  const send=h('button',{class:'big k',style:'width:100%;margin-top:8px',onclick:async()=>{const b=note.value.trim();if(!b){note.focus();return}if(!db){toast('Not connected, so this was not saved.');return}send.disabled=true;
@@ -308,10 +332,11 @@ function detail(l){const u=safe(l.url),st={},ht={};
   h('h3',{id:'notes'},'Notes'),said,h('label',{for:'nt',style:'margin:14px 0 8px'},'Your note, '+N[me]),note,send,
   l.looks&&[h('h3',null,'What the photos show'),h('p',{class:'body'},l.looks)],l.catch&&[h('h3',null,'The catch'),h('p',{class:'body'},l.catch)],
   (l.photos||[]).some(pic)&&[h('h3',null,'Gallery'),h('div',{class:'gal'},l.photos.filter(pic).map((p,i)=>h('img',{src:p,alt:l.name+', photo '+(i+2),loading:'lazy'})))],
-  h('h3',null,'Message for '+(l.agent||'the agent')),h('div',{class:'msg',id:'msg'},message(l)),h('button',{class:'big y',style:'width:100%',onclick:copy},'Copy message'));
+  h('h3',{id:'agent'},'Message '+(l.agent||'the agent')),msgBox,waBox,h('button',{class:'big y',style:'width:100%;margin-top:8px',onclick:copy},'Copy message'),SAVE_NO&&[h('label',{for:'ph',style:'margin:18px 0 8px'},'Agent’s WhatsApp number'),ph]);
  const cur=()=>L.find(x=>x.id===l.id)||l;
  D={id:l.id,sync(){const c=cur(),t=tr(l.id),s=stage(l.id),ns=notes(l.id),key=JSON.stringify([c,t,me,ns]);seen(l.id);if(D.key===key)return;
   byBox.hidden=!N[t.stageBy]||s==='new';if(!byBox.hidden)byBox.replaceChildren(ini(t.stageBy),h('span',null,SN[s]+', marked by '+N[t.stageBy]+' '+ago(t.stageAt)));
+  msgBox.textContent=text(c);waBox.replaceChildren(wa(c)?h('a',{class:'big wa',href:wa(c),target:'_blank',rel:'noopener'},'WhatsApp'+first(c)):u?h('a',{class:'big wa',href:u,target:'_blank',rel:'noopener'},'WhatsApp on listing',ic('out')):'');if(document.activeElement!==ph)ph.value=tel(c)?'+'+tel(c):'';
   const ov=vote(l.id,oth());theirs.replaceChildren(ini(oth()),h('span',null,match(l)?'It’s a match. You both love this one.':ov?N[oth()]+': '+VT[ov][0].toLowerCase():N[oth()]+' has not voted yet'));
   said.replaceChildren(...[t.note&&h('div',{class:'said'},h('span',null,t.note)),...ns.map(n=>h('div',{class:'said'},ini(n.who),h('div',null,h('small',null,N[n.who]+', '+since(n.at)),n.body),n.who===me&&h('button',{'aria-label':'Delete this note',onclick:()=>unnote(n)},'Delete')))].filter(Boolean));
   if(D.key!==key){D.key=key;const im=hero.querySelector('.tags');if(im&&D.img===c.img&&D.status===c.status){im.replaceWith(tags(c));hero.querySelectorAll('.vote button').forEach(x=>x.setAttribute('aria-pressed',String(vote(l.id,me)===x.dataset.v)))}else{hero.replaceChildren(shot(c));hero.className=gone(c)?'off':'';D.img=c.img;D.status=c.status}
@@ -322,11 +347,11 @@ function detail(l){const u=safe(l.url),st={},ht={};
  return h('div',{class:'view dgrid'},hero,side)}
 async function copy(){const m=$('msg');try{await navigator.clipboard.writeText(m.textContent);toast('Copied. Paste it into WhatsApp.')}catch(e){const r=document.createRange();r.selectNodeContents(m);const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Selected. Use Copy on your phone.')}}
 
-let y=0;function go(id,n){y=$('scr').scrollTop;open=id;history.pushState(null,'',hurl(id));paint();up(0);if(n&&$('notes'))$('notes').scrollIntoView()}
+let y=0;function go(id,n){y=$('scr').scrollTop;open=id;history.pushState(null,'',hurl(id));paint();up(0);if(n){const e=$(n==='ph'?'agent':'notes');if(e)e.scrollIntoView()}}
 function home_(){if(open){open=null;history.replaceState(null,'',hurl(''));paint();up(y)}else{tab='home';paint();up(0)}}
 function chrome(){const n=ready&&me?reminders().length+unread().length:0;$('back').replaceChildren(ic(open?'left':'home'));$('bell').replaceChildren(ic('bell'),n?h('span',{class:'dot'},n):'');$('bell').setAttribute('aria-label',n?n+' updates':'Updates');
  $('me').hidden=$('bell').hidden=$('nav').hidden=!me;if(me){$('me').replaceChildren(ini(me),h('span',null,N[me]));$('me').setAttribute('aria-label','You are '+N[me]+'. Tap to switch person')}
- $('nav').replaceChildren(...[['home','Homes','home'],['bell','Updates','bell'],['hearts','Loved','heart'],['add','Add a link','plus']].map(([k,t,i])=>h('button',{'aria-label':t,'aria-current':tab===k&&!open?'page':null,onclick:()=>{open=null;history.replaceState(null,'',hurl(''));if(k!=='bell')fresh.clear();tab=k;paint();up(0)}},ic(i),h('span',{class:'t'},t),k==='bell'&&n&&tab!=='bell'?h('span',{class:'dot'},n):null)))}
+ $('nav').replaceChildren(...[['home','Homes','home'],['bell','Updates','bell'],['hearts','Loved','heart'],['add','Add a link','plus']].map(([k,t,i])=>h('button',{'aria-label':t,'aria-current':tab===k&&!open?'page':null,onclick:()=>{open=null;ord=null;history.replaceState(null,'',hurl(''));if(k!=='bell')fresh.clear();tab=k;paint();up(0)}},ic(i),h('span',{class:'t'},t),k==='bell'&&n&&tab!=='bell'?h('span',{class:'dot'},n):null)))}
 let shown='';
 const picker=()=>[h('h1',null,'Hey, ',h('em',null,'who is this?')),h('p',{class:'sub'},'Pick once on this phone. Your choices, notes and status changes will carry your name.'),h('div',{class:'pick'},Object.keys(N).map(w=>h('button',{onclick:()=>setMe(w)},ini(w),N[w],h('span',{class:'arr'},ic('right')))))];
 function paint(){chrome();{const o=open&&L.find(x=>x.id===open);document.documentElement.dataset.k=me&&(o?kindOf(o):tab==='home'?kind:'lease')}if(!me){shown='pick';main.replaceChildren(...picker());return}const l=open&&L.find(x=>x.id===open);
@@ -336,6 +361,16 @@ function paint(){chrome();{const o=open&&L.find(x=>x.id===open);document.documen
  const f=document.querySelector('.filters'),sx=f?f.scrollLeft:0;shown=tab;main.replaceChildren(...(tab==='bell'?bell():tab==='hearts'?hearts():home()));const g=document.querySelector('.filters');if(g)g.scrollLeft=sx}
 $('back').onclick=home_;$('me').onclick=()=>setMe(null);$('bell').onclick=()=>{open=null;tab='bell';paint();up(0)};
 const nav=()=>{const i=hid();if(i!==(open||'')){open=i||null;paint()}};addEventListener('hashchange',nav);addEventListener('popstate',nav);
+// Pull down at the top to refresh the list, and the app itself when there is a newer version.
+const VER='2027-01-01f';
+(()=>{const S=$('scr'),P=$('ptr');let y0=null,d=0,busy=false;
+ const put=(v,a)=>{P.style.transition=S.style.transition=a?'transform .25s,opacity .25s':'none';P.style.transform='translateY('+(Math.min(v,80)-60)+'px)';P.style.opacity=Math.min(v/60,1);S.style.transform=v?'translateY('+v+'px)':'';P.firstChild.style.transform=busy?'':'rotate('+v*4+'deg)'};
+ const run=async()=>{busy=true;P.classList.add('go');put(64,1);const t=now();let msg='Up to date';
+  try{const v=fetch(location.pathname+'?t='+t,{cache:'no-store'}).then(r=>r.text()).then(x=>(x.match(/const VER='([^']+)'/)||[])[1]).catch(()=>'');if(!db)throw 0;await db.refresh();ord=null;paint();const n=await v;if(n&&n!==VER){location.replace(location.pathname+'?v='+encodeURIComponent(n)+location.hash);return}}catch(e){msg='Could not refresh. Check your connection.'}
+  setTimeout(()=>{busy=false;P.classList.remove('go');put(0,1);toast(msg)},Math.max(0,600-(now()-t)))};
+ S.addEventListener('touchstart',e=>{y0=!busy&&me&&e.touches.length===1&&S.scrollTop<=0&&!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)?e.touches[0].clientY:null;d=0},{passive:true});
+ S.addEventListener('touchmove',e=>{if(y0===null)return;const g=e.touches[0].clientY-y0;if(g<=0||S.scrollTop>0){if(d)put(0);d=0;if(g<-4)y0=null;return}if(g<8)return;if(e.cancelable)e.preventDefault();d=Math.min(110,(g-8)*.5);put(d)},{passive:false});
+ const end=()=>{if(y0===null)return;y0=null;if(d>=60)run();else if(d)put(0,1);d=0};S.addEventListener('touchend',end);S.addEventListener('touchcancel',()=>{d=0;y0=null;if(!busy)put(0,1)})})();
 open=hid()||null;if(open==='_updates'){open=null;tab='bell';history.replaceState(null,'',hurl(''))}paint();
 const unlock=()=>{const i=h('input',{id:'pk',type:'text',placeholder:'Paste the whole link',autocomplete:'off'});return h('form',{onsubmit:e=>{e.preventDefault();const m=i.value.match(/#k=([\w-]+)/);if(!m){toast('That link has no key. Copy the whole link.');return}location.hash='k='+m[1];location.reload()}},h('label',{for:'pk'},'Paste your private Home Hunt link'),i,h('button',{class:'big k',style:'width:100%;margin-top:10px'},'Open the list'))};
 const fail=m=>{if(!ready){failed=m;paint()}};

@@ -17,6 +17,7 @@
   const change = async (fn, args) => { busy++; try { await call(fn, args); } finally { busy--; } await load(); };
   const db = {
     call: change,
+    refresh: async () => { const v = await call("hh_read", {}); if (!busy) { all = v; tell(); } },
     collection: c => ({ onSnapshot(f, e) { const s = { c, f, e }; subs.push(s); if (all) tell(); } }),
     doc: p => {
       const [c, id] = p.split("/"), put = d => c === "inbox" ? change("hh_link_add", { url: d.url, who: d.addedBy || "" }) : change("hh_track", { listing: id, patch: d });
