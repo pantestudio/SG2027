@@ -183,7 +183,7 @@ const setKind=k=>{kind=k;filter='all';try{localStorage.setItem('hh-kind',k)}catc
 const kd=l=>h('span',{class:'kd'+(kindOf(l)==='coliving'?' c':'')},KN[kindOf(l)]);
 const VT={yes:['Interested','heart','♥'],maybe:['Maybe','ask','?'],no:['No','x','✕']};
 const vote=(id,w)=>{const v=tr(id)[w];return v===true?'yes':v==='maybe'||v==='no'?v:''};
-const setVote=(l,v)=>{const n=vote(l.id,me)===v?'':v;save(l.id,{[me]:n==='yes'?true:n||false},n==='yes'&&vote(l.id,oth())==='yes'?'It’s a match. You both love '+l.name:n?l.name+': '+VT[n][0]:'Choice removed')};
+const setVote=(l,v)=>{const n=vote(l.id,me)===v?'':v;save(l.id,{[me]:n==='yes'?true:n||false},n==='yes'&&vote(l.id,oth())==='yes'?'It’s a match. You both love '+l.name:n==='no'&&vote(l.id,oth())!=='yes'?'Moved to Archived: '+l.name:n?l.name+': '+VT[n][0]:'Choice removed')};
 const match=l=>vote(l.id,'george')==='yes'&&vote(l.id,'maggie')==='yes';
 const nope=l=>vote(l.id,me)==='no'&&vote(l.id,oth())!=='yes';
 const notes=id=>NT.filter(n=>n.listing===id).sort((a,b)=>a.at<b.at?-1:1);
@@ -198,7 +198,7 @@ const fmtV=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleString('en-SG',{
 const since=t=>{const m=Math.floor((now()-Date.parse(t))/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.floor(m/60)+' h ago':ago(t)};
 const fmt=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleString('en-SG',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})};
 const sorted=()=>[...L].sort((a,b)=>(gone(a)||stage(a.id)==='passed')-(gone(b)||stage(b.id)==='passed')||(a.rank??99)-(b.rank??99));
-const F={all:['All homes',l=>!gone(l)&&stage(l.id)!=='passed'&&!nope(l)],flex:['1 year or flexible',l=>!gone(l)&&stage(l.id)!=='passed'&&!nope(l)&&flex(l)],prog:['In progress',l=>!gone(l)&&!['new','passed'].includes(stage(l.id))],old:['Gone or rejected',l=>gone(l)||stage(l.id)==='passed'||nope(l)]};
+const F={all:['All homes',l=>!gone(l)&&stage(l.id)!=='passed'&&!nope(l)],flex:['1 year or flexible',l=>!gone(l)&&stage(l.id)!=='passed'&&!nope(l)&&flex(l)],prog:['In progress',l=>!gone(l)&&!['new','passed'].includes(stage(l.id))],old:['Archived',l=>gone(l)||stage(l.id)==='passed'||nope(l)]};
 
 function reminders(){const r=[];for(const l of sorted()){const t=tr(l.id),s=stage(l.id),liked=['george','maggie'].some(w=>['yes','maybe'].includes(vote(l.id,w)));if(nope(l)&&s==='new')continue;
  if(gone(l)){if(s!=='passed'&&(s!=='new'||liked))r.push([l,l.status==='leased'?'Leased':'Taken down','This one is no longer available. Mark it passed to clear this.']);continue}
@@ -232,7 +232,7 @@ function card(l){const s=stage(l.id),n=NEXT[s],u=safe(l.url);
  return h('article',{class:'card'+(gone(l)?' off':'')},
  h('div',{class:'head'},h('span',{class:'round'},ic('home')),h('div',null,h('h2',null,l.name),h('p',null,l.area||l.address||'')),h('div',{class:'rent'},money(l.rent),h('small',null,l.rentNote||(l.negotiable?'negotiable':'a month')))),
  chips(l),shot(l,h('button',{class:'detail',onclick:()=>go(l.id),'aria-label':'Details for '+l.name},'Details',h('span',{class:'arr'},ic('right')))),strip(l),
- h('div',{class:'acts'},u&&h('a',{class:'big k',href:u,target:'_blank',rel:'noopener'},'Open listing',ic('out')),h('button',{class:'big',onclick:()=>n[1]?setStage(l,n[1]):go(l.id)},n[0])))}
+ h('div',{class:'acts'},u&&h('a',{class:'big k',href:u,target:'_blank',rel:'noopener'},'Open listing',ic('out')),nope(l)?h('button',{class:'big y',onclick:()=>save(l.id,{[me]:false,...(s==='passed'?{stage:'new',stageAt:new Date().toISOString(),stageBy:me}:{})},l.name+' is back on your list')},'Bring back'):h('button',{class:'big',onclick:()=>n[1]?setStage(l,n[1]):go(l.id)},n[0])))}
 
 function home(){const K=L.filter(l=>kindOf(l)===kind),x=sorted().filter(l=>kindOf(l)===kind&&F[filter][1](l)),nn=K.filter(isNew).length,hr=new Date().getHours();
  const out=[h('h1',null,(hr<12?'Morning ':hr<18?'Afternoon ':'Evening '),h('em',null,N[me]+','),h('br'),nn?nn+(nn===1?' new home':' new homes'):'nothing new yet'),
@@ -243,8 +243,9 @@ function home(){const K=L.filter(l=>kindOf(l)===kind),x=sorted().filter(l=>kindO
  out.push(h('div',{class:'kinds',role:'group','aria-label':'Type of home'},Object.keys(KN).map(k=>h('button',{class:k==='coliving'?'c':'','aria-pressed':String(kind===k),onclick:()=>setKind(k)},h('i'),KN[k].replace('co-','co\u2011')+'\u00a0('+L.filter(l=>kindOf(l)===k&&F.all[1](l)).length+')'))));
  out.push(h('div',{class:'filters',role:'group','aria-label':'Filter homes'},Object.keys(F).filter(k=>k!=='flex'||kind==='lease').map(k=>h('button',{class:'pill','aria-pressed':String(filter===k),onclick:()=>{filter=k;paint()}},F[k][0]+' '+K.filter(F[k][1]).length))));
  if(!ready)out.push(failed?empty(failed):h('div',{class:'grid','aria-label':'Loading'},h('div',{class:'load'}),h('div',{class:'load'})));
- else if(!x.length)out.push(empty({all:'No homes here yet. Tap + to add a listing link.',flex:'No short or flexible leases on the list right now.',prog:'Nothing in progress. Message an agent, then tap Mark contacted.',old:'Nothing has gone or been rejected.'}[filter]));
- else{const keep=new Map();const g=h('div',{class:'grid'});for(const l of x){const sig=JSON.stringify([l,tr(l.id),isNew(l),me,notes(l.id)]);let c=cards.get(l.id);if(!c||c.sig!==sig)c={sig,el:card(l)};keep.set(l.id,c);g.append(c.el)}cards=keep;out.push(g)}
+ else if(!x.length)out.push(empty({all:'No homes here yet. Tap + to add a listing link.',flex:'No short or flexible leases on the list right now.',prog:'Nothing in progress. Message an agent, then tap Mark contacted.',old:'Nothing archived. Homes you tap ✕ on, and homes that get leased or taken down, are kept here.'}[filter]));
+ else{const keep=new Map();const g=h('div',{class:'grid'});for(const l of x){const sig=JSON.stringify([l,tr(l.id),isNew(l),me,notes(l.id),nope(l)]);let c=cards.get(l.id);if(!c||c.sig!==sig)c={sig,el:card(l)};keep.set(l.id,c);g.append(c.el)}cards=keep;out.push(g)}
+ const ar=K.filter(F.old[1]).length;if(ready&&ar&&filter!=='old')out.push(h('button',{class:'big w',style:'width:100%;max-width:640px;margin:18px auto 0',onclick:()=>{filter='old';paint();scrollTo(0,0)}},'See '+ar+' archived',ic('right')));
  return out}
 const empty=t=>h('div',{class:'panel'},t);
 const row=(l,a,b)=>h('button',{class:'row',onclick:()=>go(l.id)},pic(l.img)&&h('img',{src:pic(l.img),alt:''}),h('div',null,h('b',null,a),h('p',null,b),kd(l)),h('span',{class:'arr'},ic('right')));
