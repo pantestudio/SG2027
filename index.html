@@ -189,7 +189,7 @@ const money=n=>'S$'+Number(n).toLocaleString('en-SG');
 const tr=id=>T[id]||{};
 const KN={lease:'1+ year lease',coliving:'Flexible co-living'};let kind='lease';try{if(localStorage.getItem('hh-kind')==='coliving')kind='coliving'}catch(e){}
 const kindOf=l=>l.kind==='coliving'?'coliving':'lease';
-const setKind=k=>{kind=k;filter='all';try{localStorage.setItem('hh-kind',k)}catch(e){}paint()};
+const setKind=k=>{kind=k;showOld=false;filter='all';try{localStorage.setItem('hh-kind',k)}catch(e){}paint()};
 const kd=l=>h('span',{class:'kd'+(kindOf(l)==='coliving'?' c':'')},KN[kindOf(l)]);
 const VT={yes:['Interested','heart','♥'],maybe:['Maybe','ask','?'],no:['No','x','✕']};
 const vote=(id,w)=>{const v=tr(id)[w];return v===true?'yes':v==='maybe'||v==='no'?v:''};
@@ -206,27 +206,26 @@ const seen=id=>{if(document.hidden||!db||!me)return;const u=unread().filter(e=>!
 const stage=id=>SN[tr(id).stage]?tr(id).stage:'new';
 const gone=l=>l.status==='gone'||l.status==='leased';
 const flex=l=>l.leaseMonths===0||(l.leaseMonths>0&&l.leaseMonths<=12);
-const isNew=l=>!gone(l)&&stage(l.id)==='new'&&l.firstSeen&&now()-Date.parse(l.firstSeen)<2*DAY;
+const isNew=l=>!gone(l)&&!nope(l)&&!vote(l.id,me)&&stage(l.id)==='new'&&l.firstSeen&&now()-Date.parse(l.firstSeen)<2*DAY;
 const ago=t=>{const d=Math.floor((now()-Date.parse(t))/DAY);return !(d>=0)?'':d===0?'today':d===1?'yesterday':d+' days ago'};
 const fmtV=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleString('en-SG',{timeZone:'Asia/Singapore',weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})};
 const since=t=>{const m=Math.floor((now()-Date.parse(t))/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.floor(m/60)+' h ago':ago(t)};
 const fmt=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleString('en-SG',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})};
 const sorted=()=>[...L].sort((a,b)=>(gone(a)||stage(a.id)==='passed')-(gone(b)||stage(b.id)==='passed')||(a.rank??99)-(b.rank??99));
-const F={all:['All homes',l=>!gone(l)&&stage(l.id)!=='passed'&&!nope(l)],flex:['1 year or flexible',l=>!gone(l)&&stage(l.id)!=='passed'&&!nope(l)&&flex(l)],prog:['In progress',l=>!gone(l)&&!['new','passed'].includes(stage(l.id))],old:['Archived',l=>gone(l)||stage(l.id)==='passed'||nope(l)]};
+const F={all:['All homes',l=>!gone(l)&&stage(l.id)!=='passed'&&!nope(l)],flex:['1 year or flexible',l=>!gone(l)&&stage(l.id)!=='passed'&&!nope(l)&&flex(l)],prog:['In progress',l=>!gone(l)&&!['new','passed'].includes(stage(l.id))&&!nope(l)],old:['Archived',l=>gone(l)||stage(l.id)==='passed'||nope(l)]};
 
-const SAVE_NO=false; // turn on once the database accepts saved numbers
 const tel=l=>{const d=String(tr(l.id).phone||l.phone||'').replace(/\D/g,'');return /^[89]\d{7}$/.test(d)?'65'+d:d.length>=8?d:''};
 const first=l=>l.agent?' '+l.agent.split(' ')[0]:'';
-const text=l=>{const q=stage(l.id),b='Hi'+first(l)+', ';return q==='contacted'?b+'just following up on '+l.name+' ('+money(l.rent)+'). Is it still available? We would love to view it. Thank you, '+N[me]:q==='new'?message(l):b+'thanks for getting back to me on '+l.name+'. When could we view it? Thank you, '+N[me]};
+const text=l=>{const q=stage(l.id),b='Hi'+first(l)+', ';return q==='contacted'?b+'just following up on '+l.name+' ('+money(l.rent)+'). Is it still available? We would love to view it. Thank you, '+N[me]:q==='new'||q==='passed'?message(l):nope(l)?b+'thank you for your help with '+l.name+'. We have decided not to go ahead with this one. Thank you, '+N[me]:q==='viewing'&&tr(l.id).viewingAt?(Date.parse(tr(l.id).viewingAt)>now()?b+'confirming our viewing of '+l.name+' on '+fmtV(tr(l.id).viewingAt)+'. See you there. Thank you, '+N[me]:b+'thank you for showing us '+l.name+'. What would the next steps be? Thank you, '+N[me]):q==='negotiating'?b+'following up on '+l.name+'. Could you confirm the rent, lease length and deposit in writing? Thank you, '+N[me]:b+'thanks for getting back to me on '+l.name+'. When could we view it? Thank you, '+N[me]};
 const wa=l=>tel(l)?'https://wa.me/'+tel(l)+'?text='+encodeURIComponent(text(l)):'';
 function reminders(){const r=[];for(const l of sorted()){const t=tr(l.id),s=stage(l.id),mine=vote(l.id,me)==='yes',liked=Object.keys(N).some(w=>['yes','maybe'].includes(vote(l.id,w))),add=(p,a,b)=>r.push({l,p,a,b,s});
- if(nope(l)&&s==='new')continue;
+ if(nope(l)){if(!gone(l)&&s==='viewing'&&Date.parse(t.viewingAt)>now())add(0,'Cancel the viewing?','Booked for '+fmtV(t.viewingAt)+', but this home is rejected');continue}
  if(gone(l)){if(s!=='passed'&&(s!=='new'||liked))add(6,l.status==='leased'?'Leased':'Taken down','No longer available. Tap Passed on its page to clear this.');continue}
  if(s==='passed')continue;
  if(s==='new'&&mine&&vote(l.id,oth())!=='no')add(match(l)?2:3,'Message the agent',match(l)?'You both love this one':'You love this one');
  if(s==='contacted'){const d=t.stageAt?now()-Date.parse(t.stageAt):DAY,w=(N[t.stageBy]?N[t.stageBy]+' messaged ':'Messaged ')+(ago(t.stageAt)||'before');add(d>=.8*DAY?4:5,d>=.8*DAY?'Chase the agent':'Waiting for a reply',w)}
  if(s==='viewing'){if(!t.viewingAt)add(1,'Set the viewing time','Booked, but no date saved');else{const d=Date.parse(t.viewingAt)-now();add(0,d>0?'Viewing '+fmtV(t.viewingAt):'How did the viewing go?',d>0?'Singapore time':'It was '+fmtV(t.viewingAt)+'. Move it on or pass')}}
- if(s==='negotiating')add(1,'Close the deal','Negotiating since '+(ago(t.stageAt)||'recently')+'. Get the lease length in writing');
+ if(s==='negotiating')add(1,'Close the deal','Negotiating, last updated '+(ago(t.stageAt)||'recently')+'. Get the lease length in writing');
  if(s==='replied')add(1,'Book the viewing','The agent replied '+(ago(t.stageAt)||''));
 }return r.sort((a,b)=>a.p-b.p)}
 function task({l,p,a,b,s}){const u=safe(l.url),w=wa(l),live=p<6,by=()=>({stageAt:new Date().toISOString(),stageBy:me});
@@ -234,7 +233,7 @@ function task({l,p,a,b,s}){const u=safe(l.url),w=wa(l),live=p<6,by=()=>({stageAt
  live&&h('div',{class:'acts'},w?h('a',{class:'big wa',href:w,target:'_blank',rel:'noopener'},'WhatsApp'+first(l)):u&&h('a',{class:'big wa',href:u,target:'_blank',rel:'noopener'},'WhatsApp on listing',ic('out')),
   s==='new'?h('button',{class:'big',onclick:()=>setStage(l,'contacted')},'I messaged them'):s==='contacted'?h('button',{class:'big',onclick:()=>setStage(l,'replied')},'They replied'):h('button',{class:'big',onclick:()=>go(l.id)},'Update'),
   s==='contacted'&&p===4&&h('button',{class:'big',style:'grid-column:1/-1',onclick:()=>save(l.id,by(),'Noted. I will remind you again tomorrow')},'I chased them today')),
- SAVE_NO&&live&&!w&&h('button',{class:'addno',onclick:()=>go(l.id,'ph')},'Number is not public. Save it once for one-tap WhatsApp'))}
+ live&&!w&&h('button',{class:'addno',onclick:()=>go(l.id,'ph')},'Number is not public. Save it once for one-tap WhatsApp'))}
 
 const chains={};
 async function save(id,patch,undo){const before={...tr(id)};T={...T,[id]:{...before,...patch}};paint();
@@ -258,28 +257,32 @@ function card(l){const s=stage(l.id),n=NEXT[s],u=safe(l.url);
  return h('article',{class:'card'+(gone(l)?' off':'')},
  h('div',{class:'head'},h('span',{class:'round'},ic('home')),h('div',null,h('h2',null,l.name),h('p',null,l.area||l.address||'')),h('div',{class:'rent'},money(l.rent),h('small',null,l.rentNote||(l.negotiable?'negotiable':'a month')))),
  chips(l),shot(l,h('button',{class:'detail',onclick:()=>go(l.id),'aria-label':'Details for '+l.name},'Details',h('span',{class:'arr'},ic('right')))),strip(l),
- h('div',{class:'acts'},u&&h('a',{class:'big k',href:u,target:'_blank',rel:'noopener'},'Open listing',ic('out')),nope(l)?h('button',{class:'big y',onclick:()=>save(l.id,{[me]:false,...(s==='passed'?{stage:'new',stageAt:new Date().toISOString(),stageBy:me}:{})},l.name+' is back on your list')},'Bring back'):h('button',{class:'big',onclick:()=>n[1]?setStage(l,n[1]):go(l.id)},n[0])))}
+ h('div',{class:'acts'},u&&h('a',{class:'big k',href:u,target:'_blank',rel:'noopener'},'Open listing',ic('out')),nope(l)?h('button',{class:'big y',onclick:()=>save(l.id,{[me]:false,...(s==='passed'?{stage:'new',stageAt:new Date().toISOString(),stageBy:me}:{})},l.name+' is back on your list')},'Bring back'):gone(l)?h('button',{class:'big',onclick:()=>go(l.id)},'Details'):h('button',{class:'big',onclick:()=>n[1]?setStage(l,n[1]):go(l.id)},n[0])))}
 
+let showOld=false;
+const cardOf=l=>{const sig=JSON.stringify([l,tr(l.id),isNew(l),me,notes(l.id),nope(l)]);let c=cards.get(l.id);if(!c||c.sig!==sig)cards.set(l.id,c={sig,el:card(l)});return c.el};
 function home(){const K=L.filter(l=>kindOf(l)===kind),ok_=kind+filter,x=(()=>{if(!ord||ord.k!==ok_)ord={k:ok_,i:new Map([...sorted()].sort((a,b)=>verdict(b)[2]-verdict(a)[2]).map((l,i)=>[l.id,i]))};return L.filter(l=>kindOf(l)===kind&&F[filter][1](l)).sort((a,b)=>(ord.i.get(a.id)??99)-(ord.i.get(b.id)??99))})(),nn=K.filter(isNew).length,hr=new Date().getHours();
- const out=[h('h1',null,(hr<12?'Morning ':hr<18?'Afternoon ':'Evening '),h('em',null,N[me]+','),h('br'),nn?nn+(nn===1?' new home':' new homes'):'nothing new yet'),
+ const out=[h('h1',null,(hr<12?'Morning ':hr<18?'Afternoon ':'Evening '),h('em',null,N[me]+','),h('br'),nn?nn+(nn===1?' new home':' new homes'):'no new homes'),
  h('p',{class:'sub'},(META.lastChecked?'Checked '+fmt(META.lastChecked)+'. ':'')+((kind==='coliving'?META.summaryColiving:META.summary)||''))];
  const un=unread(),as=alertState();
  if(un.length)out.push(h('div',{class:'note1'},ini(oth()),h('span',null,un.length===1?evT(un[0]):N[oth()]+' made '+un.length+' updates'),h('button',{onclick:()=>{if(un.length===1&&L.some(l=>l.id===un[0].listing))go(un[0].listing,un[0].kind==='note');else{tab='bell';paint();up(0)}}},'See')));
  else if((as==='off'||as==='install')&&!hideA)out.push(h('div',{class:'note1'},h('span',null,'Get an alert when '+N[oth()]+' adds something'),h('button',{onclick:()=>{if(as==='off')enable();else{tab='bell';paint();up(0)}}},as==='off'?'Turn on':'How'),h('button',{class:'x','aria-label':'Hide this',onclick:()=>{hideA=1;try{localStorage.setItem('hh-hide','1')}catch(e){}paint()}},ic('x'))));
  out.push(h('div',{class:'kinds',role:'group','aria-label':'Type of home'},Object.keys(KN).map(k=>h('button',{class:k==='coliving'?'c':'','aria-pressed':String(kind===k),onclick:()=>setKind(k)},h('i'),KN[k].replace('co-','co\u2011')+'\u00a0('+L.filter(l=>kindOf(l)===k&&F.all[1](l)).length+')'))));
- out.push(h('div',{class:'filters',role:'group','aria-label':'Filter homes'},Object.keys(F).filter(k=>k!=='flex'||kind==='lease').map(k=>h('button',{class:'pill','aria-pressed':String(filter===k),onclick:()=>{filter=k;paint()}},F[k][0]+' '+K.filter(F[k][1]).length))));
+ out.push(h('div',{class:'filters',role:'group','aria-label':'Filter homes'},Object.keys(F).filter(k=>k!=='old'&&(k!=='flex'||kind==='lease')).map(k=>h('button',{class:'pill','aria-pressed':String(filter===k),onclick:()=>{filter=k;paint()}},F[k][0]+' '+K.filter(F[k][1]).length))));
  if(!ready)out.push(failed?empty(failed):h('div',{class:'grid','aria-label':'Loading'},h('div',{class:'load'}),h('div',{class:'load'})));
- else if(!x.length)out.push(empty({all:'No homes here yet. Tap + to add a listing link.',flex:'No short or flexible leases on the list right now.',prog:'Nothing in progress. Message an agent, then tap Mark contacted.',old:'Nothing archived. Homes you tap ✕ on, and homes that get leased or taken down, are kept here.'}[filter]));
- else{const keep=new Map();const g=h('div',{class:'grid'});for(const l of x){const sig=JSON.stringify([l,tr(l.id),isNew(l),me,notes(l.id),nope(l)]);let c=cards.get(l.id);if(!c||c.sig!==sig)c={sig,el:card(l)};keep.set(l.id,c);g.append(c.el)}cards=keep;out.push(g)}
- const ar=K.filter(F.old[1]).length;if(ready&&ar&&filter!=='old')out.push(h('button',{class:'big w',style:'width:100%;max-width:640px;margin:18px auto 0',onclick:()=>{filter='old';paint();up(0)}},'See '+ar+' archived',ic('right')));
+ else if(!x.length)out.push(empty({all:'Nothing left to look at here. New homes arrive with the daily check, or tap + to add a link.',flex:'No short or flexible leases on the list right now.',prog:'Nothing in progress. Message an agent, then tap Mark contacted.',old:'Nothing archived. Homes you tap ✕ on, and homes that get leased or taken down, are kept here.'}[filter]));
+ else{out.push(h('div',{class:'grid'},x.map(cardOf)))}
+ const ar=ready&&filter==='all'?sorted().filter(l=>kindOf(l)===kind&&F.old[1](l)):[];
+ if(ar.length){const tog=()=>{showOld=!showOld;paint();if(showOld)$('arch').scrollIntoView({block:'start'})};
+  out.push(h('section',{id:'arch',style:'margin-top:26px;scroll-margin-top:14px'},h('button',{class:'big w',style:'width:100%','aria-expanded':String(showOld),onclick:tog},(showOld?'Hide ':'Show ')+ar.length+' archived'),showOld&&h('div',{class:'grid',style:'margin-top:18px'},ar.map(cardOf)),showOld&&ar.length>1&&h('button',{class:'big w',style:'width:100%;margin-top:18px',onclick:tog},'Hide archived')))}
  return out}
 const empty=t=>h('div',{class:'panel'},t);
 const row=(l,a,b)=>h('button',{class:'row',onclick:()=>go(l.id)},pic(l.img)&&h('img',{src:pic(l.img),alt:''}),h('div',null,h('b',null,a),h('p',null,b),kd(l)),h('span',{class:'arr'},ic('right')));
 const lname=id=>(L.find(l=>l.id===id)||{}).name||'a home';
 const evT=e=>{const w=N[e.who]||'Someone',n=lname(e.listing);return e.kind==='heart'?(e.body==='maybe'?w+' says maybe to '+n:e.body==='no'?w+' said no to '+n:w+' loves '+n):e.kind==='note'?w+' wrote on '+n:e.kind==='stage'?w+' marked '+n+': '+(SN[e.body]||e.body):e.kind==='viewing'?w+' set a viewing at '+n:w+' added a link'};
 const evB=e=>e.kind==='note'?'“'+e.body+'” ':e.kind==='viewing'?fmtV(e.body)+' Singapore time. ':'';
-function bell(){const r=reminders();unread().forEach(e=>fresh.add(e.id));const ev=[...EV].sort((a,b)=>a.at<b.at?1:-1).slice(0,40),n=ev.filter(e=>fresh.has(e.id)).length;setTimeout(()=>tab==='bell'&&!open&&seen(),0);
- return[h('h1',null,n?[h('em',null,N[oth()]+' '),'made '+n+(n===1?' update':' updates')]:r.length?[r.length+(r.length===1?' thing ':' things '),h('em',null,'to do')]:'All caught up'),h('p',{class:'sub'},'Who to message today, and what '+N[oth()]+' has been up to.'),alerts(),
+function bell(){const r=reminders(),act=r.filter(x=>x.p!==5).length;unread().forEach(e=>fresh.add(e.id));const ev=[...EV].sort((a,b)=>a.at<b.at?1:-1).slice(0,40),n=ev.filter(e=>fresh.has(e.id)).length;setTimeout(()=>tab==='bell'&&!open&&seen(),0);
+ return[h('h1',null,n?[h('em',null,N[oth()]+' '),'made '+n+(n===1?' update':' updates')]:act?[act+(act===1?' thing ':' things '),h('em',null,'to do')]:'All caught up'),h('p',{class:'sub'},'Who to message today, and what '+N[oth()]+' has been up to.'),alerts(),
  h('h2',{class:'h2'},'To do'+(r.length?' ('+r.length+')':'')),r.length?h('div',{class:'list'},r.map(task)):empty('Tap ♥ on a home and it shows up here with a WhatsApp button.'),
  h('h2',{class:'h2'},'Activity'),ev.length?h('div',{class:'list'},ev.map(e=>{const l=L.find(x=>x.id===e.listing);return h(l?'button':'div',{class:'row'+(fresh.has(e.id)?' fresh':''),onclick:l?()=>go(l.id,e.kind==='note'):null},ini(e.who),h('div',{style:'min-width:0;flex:1;overflow-wrap:anywhere'},h('b',null,e.who===me?evT(e).replace(N[me]+' loves','You love').replace(N[me]+' says','You said').replace(N[me],'You'):evT(e)),h('p',null,evB(e)+since(e.at))),l&&h('span',{class:'arr'},ic('right')))})):empty('Nothing yet. Tap ♥, ? or ✕ on a home, or leave a note.')].filter(Boolean)}
 function hearts(){const A=sorted().filter(l=>!gone(l)&&stage(l.id)!=='passed'),is=k=>A.filter(l=>verdict(l)[0]===k),both=is('both'),wait=is('wait').filter(l=>!nope(l));
@@ -288,7 +291,7 @@ function hearts(){const A=sorted().filter(l=>!gone(l)&&stage(l.id)!=='passed'),i
  const all=[...sec('You both love',both),...sec('Strong maybe',is('strong'),'One of you loves it, the other is not sure.'),...sec('Talk it over',is('talk'),'One loves it, one said no. Decide together.'),...sec('Maybe',is('maybe')),...sec('Waiting for a vote',wait)];
  return[h('h1',null,'Your ',h('em',null,'shortlist')),h('p',{class:'sub'},both.length?both.length+(both.length===1?' match':' matches')+' so far.':'No matches yet. When you both tap ♥ on a home, it lands here.'),...all,all.length?null:empty('Tap ♥ or ? on a home to save it here.'),taste()].filter(Boolean)}
 function taste(){const a=k=>Array.isArray(TASTE[k])?TASTE[k].filter(x=>typeof x==='string').slice(0,6):[],y=a('likes'),n=a('dislikes');
- return h('section',null,h('h2',{class:'h2'},'Your taste so far'),h('div',{class:'panel'},y.length?[h('b',null,'You like'),h('div',{class:'chips',style:'padding:8px 0 14px'},y.map(t=>h('span',{class:'chip good'},t)))]:null,n.length?[h('b',null,'You avoid'),h('div',{class:'chips',style:'padding:8px 0 14px'},n.map(t=>h('span',{class:'chip warn'},t)))]:null,h('p',{style:'color:var(--mute)'},y.length||n.length?'Learned from your votes and notes. If something is wrong, say so in a note and the next morning check picks it up.':'Every morning the search reads your votes and notes to learn what you like. Notes that say why help most.')))}
+ return h('section',null,h('h2',{class:'h2'},'Your taste so far'),h('div',{class:'panel'},y.length?[h('b',null,'You like'),h('div',{class:'chips',style:'padding:8px 0 14px'},y.map(t=>h('span',{class:'chip good'},t)))]:null,n.length?[h('b',null,'You avoid'),h('div',{class:'chips',style:'padding:8px 0 14px'},n.map(t=>h('span',{class:'chip warn'},t)))]:null,h('p',{style:'color:var(--mute)'},y.length||n.length?'Learned from your votes and notes. If something is wrong, say so in a note and the next daily check picks it up.':'Every day the search reads your votes and notes to learn what you like. Notes that say why help most.')))}
 // Phone alerts
 const FN=((window.HH||{}).url||'')+'/functions/v1/home-hunt-push/',pushOk='serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
 const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),solo=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -305,14 +308,14 @@ if(pushOk)navigator.serviceWorker.register('sw.js').then(async r=>{reg=await nav
 if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{const i=e.data&&e.data.open;if(!i)return;if(L.some(l=>l.id===i))go(i);else{open=null;history.replaceState(null,'',hurl(''));tab='bell';paint();up(0)}});
 function alerts(){const s=alertState(),o=N[oth()];
  if(s==='on')return h('div',{class:'note1'},h('span',null,'Alerts are on for '+N[me]+' on this phone'),h('button',{onclick:disable,style:'background:var(--soft)'},'Turn off'));
- if(s==='off')return h('div',{class:'panel',style:'margin-bottom:18px'},h('p',null,'Get a phone alert when '+o+' adds a note, votes or updates a home.'),h('button',{class:'big y',onclick:enable},'Turn on alerts'));
+ if(s==='off')return h('div',{class:'panel',style:'margin-bottom:18px'},h('p',null,'Get a phone alert when '+o+' adds something, plus one reminder a day while agents are at work.'),h('button',{class:'big y',onclick:enable},'Turn on alerts'));
  if(s==='install')return h('div',{class:'panel',style:'margin-bottom:18px'},h('b',null,'To get alerts on this iPhone'),h('p',null,'In Safari, tap Share, then Add to Home Screen. Open Home Hunt from that new icon and come back here to turn alerts on.'));
  return h('div',{class:'panel',style:'margin-bottom:18px'},h('p',null,s==='denied'?'Alerts are blocked on this phone. Allow notifications for Home Hunt in your phone settings.':'This browser cannot show phone alerts. Updates still appear here.'))}
 let draft='';
 function add(){const inp=h('input',{id:'u',type:'url',inputmode:'url',placeholder:'https://www.propertyguru.com.sg/listing/…',autocomplete:'off'});inp.value=draft;inp.addEventListener('input',()=>draft=inp.value);
- const sub=async e=>{e.preventDefault();const u=(inp.value.match(/https:\/\/\S+/)||[])[0];if(!u){toast('Paste a link that starts with https://');return}if(L.some(l=>l.url===u)||IN.some(i=>i.url===u)){toast('That one is already here.');return}if(!db){toast('Not connected, so this was not saved.');return}
-  try{await db.doc('inbox/a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)).set({url:u.slice(0,500),addedAt:new Date().toISOString(),addedBy:me});draft='';inp.value='';toast('Added. Photos and details come with the next morning check.')}catch(x){toast('Could not save. Check your connection and try again.')}};
- return[h('h1',null,'Found one ',h('em',null,'yourself?')),h('p',{class:'sub'},'Paste the link. The next morning check fills in the photo, rent and lease.'),h('form',{class:'panel',onsubmit:sub},h('label',{for:'u'},'Listing link'),inp,h('button',{class:'big k',style:'width:100%;margin-top:10px'},'Add to the list')),h('div',{id:'inbox'})]}
+ const sub=async e=>{e.preventDefault();const u=(inp.value.match(/https:\/\/\S+/)||[])[0];if(!u){toast('Paste a link that starts with https://');return}const cl=x=>String(x||'').split(/[?#]/)[0].replace(/\/$/,'');if(L.some(l=>cl(l.url)===cl(u))||IN.some(i=>cl(i.url)===cl(u))){toast('That one is already here.');return}if(!db){toast('Not connected, so this was not saved.');return}
+  try{await db.doc('inbox/a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)).set({url:u.slice(0,500),addedAt:new Date().toISOString(),addedBy:me});draft='';inp.value='';toast('Added. Photos and details come with the next daily check.')}catch(x){toast('Could not save. Check your connection and try again.')}};
+ return[h('h1',null,'Found one ',h('em',null,'yourself?')),h('p',{class:'sub'},'Paste the link. The next daily check fills in the photo, rent and lease.'),h('form',{class:'panel',onsubmit:sub},h('label',{for:'u'},'Listing link'),inp,h('button',{class:'big k',style:'width:100%;margin-top:10px'},'Add to the list')),h('div',{id:'inbox'})]}
 function inboxList(){const b=$('inbox');if(!b)return;b.replaceChildren(...(IN.length?[h('p',{class:'sub',style:'margin:24px 0 10px'},'Waiting for the next check'),h('div',{class:'list'},IN.map(i=>h('div',{class:'row'},h('div',{style:'min-width:0;flex:1;padding-left:10px'},safe(i.url)?h('a',{href:i.url,target:'_blank',rel:'noopener',style:'overflow-wrap:anywhere'},i.url.replace(/^https:\/\/(www\.)?/,'')):'Link',h('p',null,i.note||'Added '+(N[i.addedBy]?'by '+N[i.addedBy]+' ':'')+ago(i.addedAt))),h('button',{class:'pill',onclick:()=>db&&db.doc('inbox/'+i.id).delete().catch(()=>toast('Could not remove it.'))},'Remove'))))]:[]))}
 const message=l=>kindOf(l)==='coliving'?'Hi'+(l.agent?' '+l.agent.split(' ')[0]:'')+', do you have a private studio for two at '+l.name+' from around 1 February? We need our own bathroom and kitchen, nothing shared, for about 6 months with the option to extend. What are the 6-month rate, deposit and fees, and how much storage is inside? Thank you, '+N[me]:'Hi'+(l.agent?' '+l.agent.split(' ')[0]:'')+', is '+l.name+' ('+money(l.rent)+') still available? It is for my '+(me==='maggie'?'husband':'wife')+' and me, whole unit, moving in around 1 February. '+(l.leaseMonths>12?'We are looking for a 1-year lease, or 2 years with a break clause after 12 months. Would the owner consider that?':l.leaseMonths===12?'The 1-year lease suits us. Could the owner allow an early exit after 6 months with 2 months\u2019 notice?':'What lease lengths would the owner accept? We are looking for 6 to 12 months.')+' When could we view it? Thank you, '+N[me];
 let D=null;
@@ -332,11 +335,11 @@ function detail(l){const u=safe(l.url),st={},ht={};
   h('h3',{id:'notes'},'Notes'),said,h('label',{for:'nt',style:'margin:14px 0 8px'},'Your note, '+N[me]),note,send,
   l.looks&&[h('h3',null,'What the photos show'),h('p',{class:'body'},l.looks)],l.catch&&[h('h3',null,'The catch'),h('p',{class:'body'},l.catch)],
   (l.photos||[]).some(pic)&&[h('h3',null,'Gallery'),h('div',{class:'gal'},l.photos.filter(pic).map((p,i)=>h('img',{src:p,alt:l.name+', photo '+(i+2),loading:'lazy'})))],
-  h('h3',{id:'agent'},'Message '+(l.agent||'the agent')),msgBox,waBox,h('button',{class:'big y',style:'width:100%;margin-top:8px',onclick:copy},'Copy message'),SAVE_NO&&[h('label',{for:'ph',style:'margin:18px 0 8px'},'Agent’s WhatsApp number'),ph]);
+  h('h3',{id:'agent'},'Message '+(l.agent||'the agent')),msgBox,waBox,h('button',{class:'big y',style:'width:100%;margin-top:8px',onclick:copy},'Copy message'),h('label',{for:'ph',style:'margin:18px 0 8px'},'Agent’s WhatsApp number'),ph);
  const cur=()=>L.find(x=>x.id===l.id)||l;
  D={id:l.id,sync(){const c=cur(),t=tr(l.id),s=stage(l.id),ns=notes(l.id),key=JSON.stringify([c,t,me,ns]);seen(l.id);if(D.key===key)return;
   byBox.hidden=!N[t.stageBy]||s==='new';if(!byBox.hidden)byBox.replaceChildren(ini(t.stageBy),h('span',null,SN[s]+', marked by '+N[t.stageBy]+' '+ago(t.stageAt)));
-  msgBox.textContent=text(c);waBox.replaceChildren(wa(c)?h('a',{class:'big wa',href:wa(c),target:'_blank',rel:'noopener'},'WhatsApp'+first(c)):u?h('a',{class:'big wa',href:u,target:'_blank',rel:'noopener'},'WhatsApp on listing',ic('out')):'');if(document.activeElement!==ph)ph.value=tel(c)?'+'+tel(c):'';
+  msgBox.textContent=text(c);waBox.replaceChildren(gone(c)?'':wa(c)?h('a',{class:'big wa',href:wa(c),target:'_blank',rel:'noopener'},'WhatsApp'+first(c)):u?h('a',{class:'big wa',href:u,target:'_blank',rel:'noopener'},'WhatsApp on listing',ic('out')):'');if(document.activeElement!==ph)ph.value=tel(c)?'+'+tel(c):'';
   const ov=vote(l.id,oth());theirs.replaceChildren(ini(oth()),h('span',null,match(l)?'It’s a match. You both love this one.':ov?N[oth()]+': '+VT[ov][0].toLowerCase():N[oth()]+' has not voted yet'));
   said.replaceChildren(...[t.note&&h('div',{class:'said'},h('span',null,t.note)),...ns.map(n=>h('div',{class:'said'},ini(n.who),h('div',null,h('small',null,N[n.who]+', '+since(n.at)),n.body),n.who===me&&h('button',{'aria-label':'Delete this note',onclick:()=>unnote(n)},'Delete')))].filter(Boolean));
   if(D.key!==key){D.key=key;const im=hero.querySelector('.tags');if(im&&D.img===c.img&&D.status===c.status){im.replaceWith(tags(c));hero.querySelectorAll('.vote button').forEach(x=>x.setAttribute('aria-pressed',String(vote(l.id,me)===x.dataset.v)))}else{hero.replaceChildren(shot(c));hero.className=gone(c)?'off':'';D.img=c.img;D.status=c.status}
@@ -349,7 +352,7 @@ async function copy(){const m=$('msg');try{await navigator.clipboard.writeText(m
 
 let y=0;function go(id,n){y=$('scr').scrollTop;open=id;history.pushState(null,'',hurl(id));paint();up(0);if(n){const e=$(n==='ph'?'agent':'notes');if(e)e.scrollIntoView()}}
 function home_(){if(open){open=null;history.replaceState(null,'',hurl(''));paint();up(y)}else{tab='home';paint();up(0)}}
-function chrome(){const n=ready&&me?reminders().length+unread().length:0;$('back').replaceChildren(ic(open?'left':'home'));$('bell').replaceChildren(ic('bell'),n?h('span',{class:'dot'},n):'');$('bell').setAttribute('aria-label',n?n+' updates':'Updates');
+function chrome(){const n=ready&&me?reminders().filter(x=>x.p!==5).length+unread().length:0;$('back').replaceChildren(ic(open?'left':'home'));$('bell').replaceChildren(ic('bell'),n?h('span',{class:'dot'},n):'');$('bell').setAttribute('aria-label',n?n+' updates':'Updates');
  $('me').hidden=$('bell').hidden=$('nav').hidden=!me;if(me){$('me').replaceChildren(ini(me),h('span',null,N[me]));$('me').setAttribute('aria-label','You are '+N[me]+'. Tap to switch person')}
  $('nav').replaceChildren(...[['home','Homes','home'],['bell','Updates','bell'],['hearts','Loved','heart'],['add','Add a link','plus']].map(([k,t,i])=>h('button',{'aria-label':t,'aria-current':tab===k&&!open?'page':null,onclick:()=>{open=null;ord=null;history.replaceState(null,'',hurl(''));if(k!=='bell')fresh.clear();tab=k;paint();up(0)}},ic(i),h('span',{class:'t'},t),k==='bell'&&n&&tab!=='bell'?h('span',{class:'dot'},n):null)))}
 let shown='';
@@ -362,7 +365,7 @@ function paint(){chrome();{const o=open&&L.find(x=>x.id===open);document.documen
 $('back').onclick=home_;$('me').onclick=()=>setMe(null);$('bell').onclick=()=>{open=null;tab='bell';paint();up(0)};
 const nav=()=>{const i=hid();if(i!==(open||'')){open=i||null;paint()}};addEventListener('hashchange',nav);addEventListener('popstate',nav);
 // Pull down at the top to refresh the list, and the app itself when there is a newer version.
-const VER='2027-01-01g';
+const VER='2027-01-02a';
 (()=>{const S=$('scr'),P=$('ptr');let y0=null,d=0,busy=false;
  const put=(v,a)=>{P.style.transition=S.style.transition=a?'transform .25s,opacity .25s':'none';P.style.transform='translateY('+(Math.min(v,80)-60)+'px)';P.style.opacity=Math.min(v/60,1);S.style.transform=v?'translateY('+v+'px)':'';P.firstChild.style.transform=busy?'':'rotate('+v*4+'deg)'};
  const run=async()=>{busy=true;P.classList.add('go');put(64,1);const t=now();let msg='Up to date';
