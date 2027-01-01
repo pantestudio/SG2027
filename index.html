@@ -262,13 +262,13 @@ function card(l){const s=stage(l.id),n=NEXT[s],u=safe(l.url);
 let showOld=false;
 const cardOf=l=>{const sig=JSON.stringify([l,tr(l.id),isNew(l),me,notes(l.id),nope(l)]);let c=cards.get(l.id);if(!c||c.sig!==sig)cards.set(l.id,c={sig,el:card(l)});return c.el};
 function home(){const K=L.filter(l=>kindOf(l)===kind),ok_=kind+filter,x=(()=>{if(!ord||ord.k!==ok_)ord={k:ok_,i:new Map([...sorted()].sort((a,b)=>verdict(b)[2]-verdict(a)[2]).map((l,i)=>[l.id,i]))};return L.filter(l=>kindOf(l)===kind&&F[filter][1](l)).sort((a,b)=>(ord.i.get(a.id)??99)-(ord.i.get(b.id)??99))})(),nn=K.filter(isNew).length,hr=new Date().getHours();
- const out=[h('h1',null,(hr<12?'Morning ':hr<18?'Afternoon ':'Evening '),h('em',null,N[me]+','),h('br'),nn?nn+(nn===1?' new home':' new homes'):'no new homes'),
+ const out=[h('h1',null,(hr<12?'Morning ':hr<18?'Afternoon ':'Evening '),h('em',null,N[me]+','),h('br'),!ready?(failed?'something went wrong':'one moment'):nn?nn+(nn===1?' new home':' new homes'):'no new homes'),
  h('p',{class:'sub'},(META.lastChecked?'Checked '+fmt(META.lastChecked)+'. ':'')+((kind==='coliving'?META.summaryColiving:META.summary)||''))];
  const un=unread(),as=alertState();
  if(un.length)out.push(h('div',{class:'note1'},ini(oth()),h('span',null,un.length===1?evT(un[0]):N[oth()]+' made '+un.length+' updates'),h('button',{onclick:()=>{if(un.length===1&&L.some(l=>l.id===un[0].listing))go(un[0].listing,un[0].kind==='note');else{tab='bell';paint();up(0)}}},'See')));
  else if((as==='off'||as==='install')&&!hideA)out.push(h('div',{class:'note1'},h('span',null,'Get an alert when '+N[oth()]+' adds something'),h('button',{onclick:()=>{if(as==='off')enable();else{tab='bell';paint();up(0)}}},as==='off'?'Turn on':'How'),h('button',{class:'x','aria-label':'Hide this',onclick:()=>{hideA=1;try{localStorage.setItem('hh-hide','1')}catch(e){}paint()}},ic('x'))));
- out.push(h('div',{class:'kinds',role:'group','aria-label':'Type of home'},Object.keys(KN).map(k=>h('button',{class:k==='coliving'?'c':'','aria-pressed':String(kind===k),onclick:()=>setKind(k)},h('i'),KN[k].replace('co-','co\u2011')+'\u00a0('+L.filter(l=>kindOf(l)===k&&F.all[1](l)).length+')'))));
- out.push(h('div',{class:'filters',role:'group','aria-label':'Filter homes'},Object.keys(F).filter(k=>k!=='old'&&(k!=='flex'||kind==='lease')).map(k=>h('button',{class:'pill','aria-pressed':String(filter===k),onclick:()=>{filter=k;paint()}},F[k][0]+' '+K.filter(F[k][1]).length))));
+ out.push(h('div',{class:'kinds',role:'group','aria-label':'Type of home'},Object.keys(KN).map(k=>h('button',{class:k==='coliving'?'c':'','aria-pressed':String(kind===k),onclick:()=>setKind(k)},h('i'),KN[k].replace('co-','co\u2011')+(ready?'\u00a0('+L.filter(l=>kindOf(l)===k&&F.all[1](l)).length+')':'')))));
+ out.push(h('div',{class:'filters',role:'group','aria-label':'Filter homes'},Object.keys(F).filter(k=>k!=='old'&&(k!=='flex'||kind==='lease')).map(k=>h('button',{class:'pill','aria-pressed':String(filter===k),onclick:()=>{filter=k;paint()}},F[k][0]+(ready?' '+K.filter(F[k][1]).length:'')))));
  if(!ready)out.push(failed?empty(failed):h('div',{class:'grid','aria-label':'Loading'},h('div',{class:'load'}),h('div',{class:'load'})));
  else if(!x.length)out.push(empty({all:'Nothing left to look at here. New homes arrive with the daily check, or tap + to add a link.',flex:'No short or flexible leases on the list right now.',prog:'Nothing in progress. Message an agent, then tap Mark contacted.',old:'Nothing archived. Homes you tap ✕ on, and homes that get leased or taken down, are kept here.'}[filter]));
  else{out.push(h('div',{class:'grid'},x.map(cardOf)))}
@@ -365,7 +365,7 @@ function paint(){chrome();{const o=open&&L.find(x=>x.id===open);document.documen
 $('back').onclick=home_;$('me').onclick=()=>setMe(null);$('bell').onclick=()=>{open=null;tab='bell';paint();up(0)};
 const nav=()=>{const i=hid();if(i!==(open||'')){open=i||null;paint()}};addEventListener('hashchange',nav);addEventListener('popstate',nav);
 // Pull down at the top to refresh the list, and the app itself when there is a newer version.
-const VER='2027-01-02a';
+const VER='2027-01-02b';
 (()=>{const S=$('scr'),P=$('ptr');let y0=null,d=0,busy=false;
  const put=(v,a)=>{P.style.transition=S.style.transition=a?'transform .25s,opacity .25s':'none';P.style.transform='translateY('+(Math.min(v,80)-60)+'px)';P.style.opacity=Math.min(v/60,1);S.style.transform=v?'translateY('+v+'px)':'';P.firstChild.style.transform=busy?'':'rotate('+v*4+'deg)'};
  const run=async()=>{busy=true;P.classList.add('go');put(64,1);const t=now();let msg='Up to date';
